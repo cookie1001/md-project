@@ -11,29 +11,19 @@ md-project/
 ├── .gitignore
 │
 ├── charge-scaling/
-│   ├── topologies/           # fftool-generated inputs, geometries
+│   ├── topologies/           # fftool-generated inputs, geometries, FFs
 │   ├── templates/            # example LAMMPS input, submission script, README on usage
 │   ├── scripts/              # analysis scripts specific to this stage
     ├── lifsi-1.0             # signifies lifsi run at charge scale 1.0 (0.6 -> 1.0 for FSI, OTF, PF6)
 │   ├── ...
 │   └── liotf-0.6
 │
-├── drude/
-│   ├── geometries/
-│   ├── force-fields/         # explicit Drude oscillator FF parameter files
-│   ├── templates/
-│   ├── scripts/
-│   └── run_*/
-│
-├── bayesian-opt/             # placeholder for now
-│   └── templates/
-│
-└── shared/                   # optional — anything genuinely reused across stages
+└── key-results/                   # includes fundamental results, but not all baseline checks.
     └── scripts/
 ```
 
 
-*make sure to add in a full description and structure at the end!*
+Templates exist within the `charge-scaling`, `drude`, and `bayesian-opt` folders to explain their use of both scripts and the external dependencies. However, the execution of simulations via typical `job.sh` files will of course vary depending on HPC environments.
 
 
 ## Dependencies
