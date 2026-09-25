@@ -1,0 +1,41 @@
+read_restart restart1.lmp
+
+# remove pair style if not using hybrid
+pair_coeff    1    1 lj/cut/coul/long     0.105000     3.750000  # COC COC
+pair_coeff    2    2 lj/cut/coul/long     0.210000     2.960000  # OCC OCC
+pair_coeff    3    3 lj/cut/coul/long     0.170000     3.000000  # OSC OSC
+pair_coeff    4    4 lj/cut/coul/long     0.065999     3.500000  # C4C C4C
+pair_coeff    5    5 lj/cut/coul/long     0.015000     2.420000  # HCC HCC
+pair_coeff    6    6 lj/cut/coul/long     0.065999     3.500000  # C2C C2C
+pair_coeff    7    7 lj/cut/coul/long     0.065999     3.500000  # CBT CBT (triflate carbon)
+pair_coeff    8    8 lj/cut/coul/long     0.061042     3.118000  # F1 F1 (triflate fluorine)
+pair_coeff    9    9 lj/cut/coul/long     0.250000     3.550000  # SBT SBT (triflate sulfur)
+pair_coeff   10   10 lj/cut/coul/long     0.200134     3.150000  # OTF OTF (triflate oxygen)
+pair_coeff   11   11 lj/cut/coul/long     0.018279     2.126000  # Li Li
+
+pair_modify mix geometric tail yes 
+
+kspace_style pppm 1.0e-5            # particle-particle particle-mesh for long-range electrostatics, O(NlogN)
+
+fix SHAKE all shake 0.0001 20 0 b 4 # constrain bond type 4 (X-H) rigid - CONFIRM this is still correct
+
+neighbor 2.0 bin                    # 2A skin distance for neighbor list, binned search
+timestep 1.0                        # 1 fs timestep (appropriate given SHAKE on H-bonds)
+
+variable TK equal 298.15            # 25C target temperature - matches LiPF6 runs
+
+fix TSTAT all nvt temp ${TK} ${TK} 100 
+
+thermo 1000                         # print thermo output every 1000 steps
+thermo_style custom step cpu etotal ke pe evdwl ecoul elong temp press vol density
+
+dump TRAJ all custom 1000 dump.lammpstrj id mol type element q xu yu zu
+                            
+dump_modify TRAJ element COC OCC OSC C4C HCC C2C CBT F1 SBT OTF Li append yes
+
+restart 500000 restart1.lmp restart2.lmp
+                                     # write alternating restart files every 500,000 steps (0.5 ns)
+
+run 5500000                     
+
+write_data data.prod.lmp         

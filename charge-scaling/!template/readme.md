@@ -1,0 +1,1 @@
+Change github 'template' to be more comprehensive for each  type of salt and 'scripts' should be in readme.

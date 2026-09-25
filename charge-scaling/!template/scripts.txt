@@ -1,0 +1,30 @@
+examples:
+
+baseline-extended.py --data data.prod.lmp --salt pf6 --cation-sel 'type 9' --anion-sel 'type 7' --ec-sel "type 6" --dmc-sel "type 4" --start-step 7000000  dump.clean.lammpstrj
+
+plot_thermo.py --salt pf6 slurm-15980795.out
+
+------------------------------------------------------
+for typical runs:
+
+Usually 7,000,000 equilibriation steps so --start-step 7000000
+
+Use --dedupe if restarts were involved and it will clean up overlaps.
+
+PF6 TYPES:
+--cation-sel 'type 9' (Li)
+--anion-sel 'type 7' (P centre) 
+--ec-sel 'type 6' (C2C) 
+--dmc-sel 'type 4' (C4C)
+
+FSI TYPES:
+--cation-sel 'type 11'  (Li)
+--anion-sel 'type 9' (SBT centre) 
+--ec-sel 'type 6'
+--dmc-sel 'type 4'
+
+OTF TYPES:
+--cation-sel 'type 11' 
+--anion-sel 'type 9' (NBT centre) 
+--ec-sel 'type 6'
+--dmc-sel 'type 4'
