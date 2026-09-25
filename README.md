@@ -4,6 +4,34 @@
 
 ## Overview and Project Structure
 
+```
+md-project/
+├── requirements.in
+├── README.md
+├── .gitignore
+│
+├── charge-scaling/
+│   ├── topologies/           # fftool-generated inputs, geometries
+│   ├── templates/            # example LAMMPS input, submission script, README on usage
+│   ├── scripts/              # analysis scripts specific to this stage
+    ├── lifsi-1.0             # signifies lifsi run at charge scale 1.0 (0.6 -> 1.0 for FSI, OTF, PF6)
+│   ├── ...
+│   └── liotf-0.6
+│
+├── drude/
+│   ├── geometries/
+│   ├── force-fields/         # explicit Drude oscillator FF parameter files
+│   ├── templates/
+│   ├── scripts/
+│   └── run_*/
+│
+├── bayesian-opt/             # placeholder for now
+│   └── templates/
+│
+└── shared/                   # optional — anything genuinely reused across stages
+    └── scripts/
+```
+
 
 *make sure to add in a full description and structure at the end!*
 
