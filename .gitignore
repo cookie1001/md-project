@@ -441,3 +441,8 @@ restart.*
 *packing*/
 *download*/
 old_initial_tests/
+
+lib/
+lib64/
+bin/
+.txt #i use these for my own comments, but they are not source code
