@@ -1,2 +1,0 @@
-# table of data - need to decide uniform MSD time-domain to use.
-
