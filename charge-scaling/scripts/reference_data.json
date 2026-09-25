@@ -1,0 +1,24 @@
+{
+  "_note": "1.0 M salt in EC:DMC (1:1, v/v), 298 K/25 C, from MD_reference.pdf (Tables S6/S12/S13). D_cation from 7Li NMR self-diffusion; D_anion from 19F NMR self-diffusion (F sits on the anion in all three salts). density_gcm3 is the experimental value from Table S13.",
+  "otf": {
+    "target_T_K": 298.15,
+    "target_P_atm": 1,
+    "density_gcm3": 1.2582,
+    "D_cation_m2s": 1.8e-10,
+    "D_anion_m2s": 1.72e-10
+  },
+  "fsi": {
+    "target_T_K": 298.15,
+    "target_P_atm": 1,
+    "density_gcm3": 1.273,
+    "D_cation_m2s": 2.03e-10,
+    "D_anion_m2s": 2.98e-10
+  },
+  "pf6": {
+    "target_T_K": 298.15,
+    "target_P_atm": 1,
+    "density_gcm3": 1.289,
+    "D_cation_m2s": 1.76e-10,
+    "D_anion_m2s": 2.63e-10
+  }
+}
