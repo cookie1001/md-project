@@ -430,4 +430,14 @@ FodyWeavers.xsd
 
 
 # My additions
-*.venv/
+
+
+.venv/
+*.dump
+*.lammpstrj
+*.restart
+restart.*
+
+*packing*/
+*download*/
+old_initial_tests/
