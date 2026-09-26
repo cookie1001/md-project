@@ -1,0 +1,15 @@
+# pf6.ff - hexafluorophosphate anion, extracted from il.ff (CL&P)
+# units: kJ/mol, A, deg
+
+ATOMS
+#     typ   m/u     q/e    pot   pars
+P     P    30.974   1.34   lj    3.74   0.83680
+FP    F    18.998  -0.39   lj    3.12   0.25520
+
+BONDS
+# i j    pot    re/A    kr/kJmol-1
+P   F    harm   1.606   3100.0
+
+ANGLES
+# i j   k    pot    th/deg  ka/kjmol-1
+F   P   F    harm    90.0  1165.0

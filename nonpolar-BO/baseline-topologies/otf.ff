@@ -1,0 +1,26 @@
+# otf.ff - triflate (CF3SO3-) anion, extracted from il.ff (CL&P)
+# units: kJ/mol, A, deg
+
+ATOMS
+#     typ   m/u     q/e    pot   pars
+CBT   CF   12.011   0.35   lj    3.50   0.27614
+F1    FB   18.998  -0.16   lj    3.118  0.25540
+SBT   SB   32.066   1.02   lj    3.55   1.04600
+OTF   OB   15.999  -0.63   lj    3.15   0.83736
+
+BONDS
+# i j    pot    re/A    kr/kJmol-1
+FB  CF   harm   1.323   3698.0
+CF  SB   harm   1.818   1950.0
+SB  OB   harm   1.437   5331.0
+
+ANGLES
+# i j   k    pot    th/deg  ka/kjmol-1
+FB  CF  FB   harm   107.1   781.0
+FB  CF  SB   harm   111.7   694.0
+CF  SB  OB   harm   102.6   870.0
+OB  SB  OB   harm   118.5   969.0
+
+DIHEDRALS
+# i j   k   l    pot     v1        v2        v3        v4
+OB  SB  CF  FB   opls    0.0000    0.0000    1.4510    0.0000
