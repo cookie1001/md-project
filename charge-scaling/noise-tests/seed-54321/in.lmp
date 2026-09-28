@@ -1,0 +1,89 @@
+# created by fftool
+
+units real                          # kcal/mol, Angstrom, fs - standard for organic/OPLS systems
+boundary p p p                      # periodic boundary conditions in all 3 directions
+
+atom_style full                     # supports molecular topology + partial charges (needed for OPLS)
+bond_style harmonic                 # U_bond = k(r-r0)^2
+angle_style harmonic                # U_angle = k(theta-theta0)^2
+dihedral_style opls                 # OPLS-style Fourier dihedral potential
+
+special_bonds lj/coul 0.0 0.0 0.5   # 1-2, 1-3 excluded; 1-4 pairs scaled by 0.5 (standard OPLS-AA)
+
+# remove hybrid if not necessary
+pair_style hybrid lj/cut/coul/long 12.0 12.0   # LJ + real-space Coulomb, 12A cutoff; long-range via kspace
+pair_modify mix geometric tail yes             # geometric combining rule (OPLS convention) + tail correction
+read_data data.lmp                             # topology, coordinates, charges, box from fftool
+# read_restart restart1.lmp
+
+kspace_style pppm 1.0e-5            # particle-particle particle-mesh for long-range electrostatics, O(NlogN)
+
+# remove pair style if not using hybrid
+pair_coeff    1    1 lj/cut/coul/long     0.105000     3.750000  # COC COC
+pair_coeff    2    2 lj/cut/coul/long     0.210000     2.960000  # OCC OCC
+pair_coeff    3    3 lj/cut/coul/long     0.170000     3.000000  # OSC OSC
+pair_coeff    4    4 lj/cut/coul/long     0.065999     3.500000  # C4C C4C
+pair_coeff    5    5 lj/cut/coul/long     0.015000     2.420000  # HCC HCC
+pair_coeff    6    6 lj/cut/coul/long     0.065999     3.500000  # C2C C2C
+pair_coeff    7    7 lj/cut/coul/long     0.065999     3.500000  # CBT CBT (triflate carbon)
+pair_coeff    8    8 lj/cut/coul/long     0.061042     3.118000  # F1 F1 (triflate fluorine)
+pair_coeff    9    9 lj/cut/coul/long     0.250000     3.550000  # SBT SBT (triflate sulfur)
+pair_coeff   10   10 lj/cut/coul/long     0.200134     3.150000  # OTF OTF (triflate oxygen)
+pair_coeff   11   11 lj/cut/coul/long     0.018279     2.126000  # Li Li
+
+minimize 1.0e-4 1.0e-6 100 1000     # energy-minimize the Packmol-packed structure to remove close contacts
+reset_timestep 0                    # start the timestep counter fresh after minimization
+
+# VERIFY before running: bond type 4 was the C-H bond for the LiPF6 topology - LiOTf is a
+# DIFFERENT molecule set (triflate has no H at all), so fftool may have numbered bond types
+# differently here. Check the Bond Coeffs section of this system's data.lmp before trusting "b 4".
+fix SHAKE all shake 0.0001 20 0 b 4 # constrain bond type 4 (X-H) rigid - CONFIRM this is still correct
+
+neighbor 2.0 bin                    # 2A skin distance for neighbor list, binned search
+# neigh_modify delay 0 every 1 check yes
+
+timestep 1.0                        # 1 fs timestep (appropriate given SHAKE on H-bonds)
+
+variable TK equal 298.15            # 25C target temperature - matches LiPF6 runs
+variable PBAR equal 1.0             # 1 atm target pressure
+
+velocity all create ${TK} 54321     # assign initial Maxwell-Boltzmann velocities at TK, seed 54321
+
+fix TPSTAT all npt temp ${TK} ${TK} 100 iso ${PBAR} ${PBAR} 1000
+                                     # NPT: Nose-Hoover thermostat (100 fs damping), isotropic barostat (1000 fs damping)
+
+thermo 1000                         # print thermo output every 1000 steps
+thermo_style custom step cpu etotal ke pe evdwl ecoul elong temp press vol density
+
+dump TRAJ all custom 1000 dump.lammpstrj id mol type element q xu yu zu
+                                     # unwrapped coords + charge, every 1000 steps (1 ps) - for MSD/diffusion analysis
+dump_modify TRAJ element COC OCC OSC C4C HCC C2C CBT F1 SBT OTF Li
+
+restart 500000 restart1.lmp restart2.lmp
+                                     # write alternating restart files every 500,000 steps (0.5 ns)
+
+# --- NPT equilibration (7 ns) ---
+variable vinst equal vol            # instantaneous volume, sampled during equilibration
+
+fix VAVG all ave/time 100 10000 7000000 v_vinst
+                                     # block-average vol every 100 steps, 10000 samples -> averages the
+                                     # last 1 ns of equilibration, output at step 7,000,000
+
+run 7000000                         # 7 ns of NPT equilibration at 298.15 K, 1 atm
+
+write_data data.eq.lmp              # snapshot at end of equilibration (pre-rescale)
+
+variable lscale equal (f_VAVG/v_vinst)^(1.0/3.0)
+print "scaling coordinates by ${lscale}"
+change_box all x scale ${lscale} y scale ${lscale} z scale ${lscale} remap
+                                     # rescale box to the time-averaged equilibrium volume
+
+unfix VAVG
+unfix TPSTAT
+fix TSTAT all nvt temp ${TK} ${TK} 100
+                                     # switch to NVT for production: volume fixed, only temp thermostatted
+
+# --- NVT production (30 ns) ---
+run 30000000                        # 30 ns production run for MSD, RDF, Onsager coefficient analysis
+
+write_data data.prod.lmp            # final structure/topology snapshot after production
