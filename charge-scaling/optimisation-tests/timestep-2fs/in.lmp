@@ -63,7 +63,7 @@ restart 250000 restart1.lmp restart2.lmp
 # --- NPT equilibration (7 ns) ---
 variable vinst equal vol            # instantaneous volume, sampled during equilibration
 
-fix VAVG all ave/time 100 10000 3500000 v_vinst
+fix VAVG all ave/time 100 5000 3500000 v_vinst
                                      # block-average vol every 100 steps, 10000 samples -> averages the
                                      # last 1 ns of equilibration, output at step 3,500,000
 
