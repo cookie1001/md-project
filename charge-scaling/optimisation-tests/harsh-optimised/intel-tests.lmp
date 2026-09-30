@@ -1,4 +1,7 @@
-# created by fftool - changed from default pppm, timestep, and hybrid set up.
+# created by fftool
+
+package intel 0 omp 2 mode mixed
+suffix intel
 
 units real                          # kcal/mol, Angstrom, fs - standard for organic/OPLS systems
 boundary p p p                      # periodic boundary conditions in all 3 directions
@@ -10,12 +13,15 @@ dihedral_style opls                 # OPLS-style Fourier dihedral potential
 
 special_bonds lj/coul 0.0 0.0 0.5   # 1-2, 1-3 excluded; 1-4 pairs scaled by 0.5 (standard OPLS-AA)
 
-pair_style lj/cut/coul/long 12.0 12.0           # LJ + real-space Coulomb, 12A cutoff; long-range via kspace
+pair_style lj/cut/coul/long 10.0 10.0           # LJ + real-space Coulomb, 12A cutoff; long-range via kspace
 pair_modify mix geometric tail yes             # geometric combining rule (OPLS convention) + tail correction
 read_data data.lmp                             # topology, coordinates, charges, box from fftool
 # read_restart restart1.lmp
 
+
 kspace_style pppm 1.0e-4            # particle-particle particle-mesh for long-range electrostatics, O(NlogN)
+kspace_modify diff ad               #recommended with intel
+kspace_modify order 5
 
 pair_coeff    1    1     0.105000     3.750000  # COC COC
 pair_coeff    2    2     0.210000     2.960000  # OCC OCC
@@ -38,7 +44,7 @@ reset_timestep 0                    # start the timestep counter fresh after min
 fix SHAKE all shake 0.0001 20 0 b 4 # constrain bond type 4 (X-H) rigid - CONFIRM this is still correct
 
 neighbor 2.0 bin                    # 2A skin distance for neighbor list, binned search
-# neigh_modify delay 0 every 1 check yes
+#neigh_modify every 5 delay 10 check yes
 
 timestep 2.0                        
 
@@ -82,6 +88,6 @@ fix TSTAT all nvt temp ${TK} ${TK} 100
                                      # switch to NVT for production: volume fixed, only temp thermostatted
 
 # --- NVT production (30 ns) ---
-run 20000                       # 30 ns production run for MSD, RDF, Onsager coefficient analysis (dt=2fs)
+run 30000                       # 30 ns production run for MSD, RDF, Onsager coefficient analysis (dt=2fs)
 
 write_data data.prod.lmp            # final structure/topology snapshot after production
