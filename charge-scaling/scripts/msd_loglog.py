@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""
+msd_loglog.py -- log-log MSD diagnostics: local slope d(ln MSD)/d(ln t) vs
+time, and per-particle D spread within a single run. Answers two questions
+baseline.py's single fitted D can't:
+
+  (a) Is the fit window [start_frac, end_frac] actually in the diffusive
+      regime (slope ~ 1), or partly sub-diffusive (caging, slope < 1) or
+      still ballistic (slope ~ 2)?
+  (b) How much of your run-to-run D noise is just explained by having few
+      independent ions to average over? Fits D separately for every ion
+      and reports the spread -- if it's comparable in size to your
+      seed-to-seed spread, ion count (not the fit window, not the
+      algorithm) is the bottleneck.
+
+Shares trajectory-loading and MSD machinery with baseline.py via
+md_common.py, so both scripts compute MSD identically.
+
+Usage:
+    python msd_loglog.py dump.lammpstrj --data data.lammps \
+        --cation-sel "type Li" --anion-sel "type P"
+"""
+import argparse
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from md_common import load_trajectory, compute_msd, fit_D
+
+
+def local_slope(t, msd, n_points=60, min_frac=0.01):
+    """Local log-log slope d(ln MSD)/d(ln t) via a sliding linear fit in
+    log-log space over `n_points` neighbouring samples. Slope ~2 = ballistic
+    (short time), ~1 = diffusive, <1 = sub-diffusive/caged. The first
+    min_frac of frames is skipped (t~0, log undefined / dominated by
+    single-step noise)."""
+    n = len(msd)
+    i0 = max(1, int(min_frac * n))
+    log_t = np.log(t[i0:])
+    log_msd = np.log(np.clip(msd[i0:], 1e-12, None))
+    half = n_points // 2
+    slopes, t_mid = [], []
+    for i in range(half, len(log_t) - half):
+        s, _ = np.polyfit(log_t[i - half:i + half], log_msd[i - half:i + half], 1)
+        slopes.append(s)
+        t_mid.append(t[i0 + i])
+    return np.array(t_mid), np.array(slopes)
+
+
+def per_particle_D(t, msd_by_particle, start_frac, end_frac):
+    """Fit D individually for every particle in the group, over the same
+    window used for the ensemble D, so we can see how much D varies ion to
+    ion WITHIN ONE run -- not just seed to seed."""
+    n_atoms = msd_by_particle.shape[1]
+    D = np.empty(n_atoms)
+    for a in range(n_atoms):
+        D[a] = fit_D(t, msd_by_particle[:, a], start_frac, end_frac)
+    return D
+
+
+def summarize_window(t, slope_t, slope_v, start_frac, end_frac, tol=0.1):
+    t_span = t[-1]
+    lo, hi = start_frac * t_span, end_frac * t_span
+    in_window = (slope_t >= lo) & (slope_t <= hi)
+    if not in_window.any():
+        print("  (no local-slope samples fall inside the fit window -- widen n_points or the window)")
+        return
+    s = slope_v[in_window]
+    frac_diffusive = np.mean(np.abs(s - 1.0) <= tol)
+    print(f"  slope over fit window [{start_frac:.2f}, {end_frac:.2f}]: "
+          f"mean={s.mean():.3f}, min={s.min():.3f}, max={s.max():.3f}")
+    print(f"  fraction of window within +/-{tol:.2f} of slope=1 (diffusive): {100*frac_diffusive:.0f}%")
+    if frac_diffusive < 0.8:
+        print("  -> window is NOT cleanly diffusive; consider shifting fit bounds later in the curve")
+
+
+def report_particle_spread(D_i, label):
+    mean, std = D_i.mean(), D_i.std(ddof=1)
+    sem = std / np.sqrt(len(D_i))
+    cv = 100 * std / abs(mean) if mean != 0 else float("nan")
+    print(f"  per-particle D ({label}): n={len(D_i)}, mean={mean:.4e} m2/s, std={std:.4e}, "
+          f"sem={sem:.4e}, CV={cv:.1f}%")
+    print("  -> compare this within-run, across-ion CV to your across-seed CV: "
+          "similar magnitude implicates ion count, not the seed itself")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Log-log MSD slope diagnostics + per-particle D spread.")
+    ap.add_argument("dump", help="LAMMPS dump/trajectory file")
+    ap.add_argument("--data", required=True, help="LAMMPS data file")
+    ap.add_argument("--cation-sel", required=True, help='MDAnalysis selection for the cation, e.g. "type Li"')
+    ap.add_argument("--anion-sel", required=True, help='MDAnalysis selection for one representative anion atom')
+    ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps")
+    ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
+    ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
+    ap.add_argument("--fit-start-frac", type=float, default=0.2, help="fit window used in baseline.py, shown here for comparison")
+    ap.add_argument("--fit-end-frac", type=float, default=0.8)
+    ap.add_argument("--n-slope-points", type=int, default=60, help="window size (frames) for the local log-log slope fit")
+    ap.add_argument("--out", default="msd_loglog.png")
+    args = ap.parse_args()
+
+    u, cations, anions = load_trajectory(
+        args.dump, args.data, args.cation_sel, args.anion_sel,
+        dedupe=args.dedupe, start_step=args.start_step,
+    )
+
+    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+    for col, (label, group) in enumerate([("cation", cations), ("anion", anions)]):
+        t, msd, msd_by_particle = compute_msd(group, args.dt_ps)
+        D = fit_D(t, msd, args.fit_start_frac, args.fit_end_frac)
+
+        print(f"\n=== {label} (n={len(group)}) ===")
+        print(f"  D (ensemble, window [{args.fit_start_frac:.2f},{args.fit_end_frac:.2f}]) = {D:.4e} m2/s")
+
+        # log-log MSD + reference slopes
+        ax = axes[0, col]
+        i0 = max(1, int(0.01 * len(t)))
+        ax.plot(t[i0:], msd[i0:], label="MSD")
+        ref_t = np.array([t[i0], t[-1]])
+        ax.plot(ref_t, msd[i0] * (ref_t / ref_t[0]) ** 1, "k--", lw=1, label="slope = 1 (diffusive)")
+        ax.plot(ref_t, msd[i0] * (ref_t / ref_t[0]) ** 2, "k:", lw=1, label="slope = 2 (ballistic)")
+        ax.axvspan(args.fit_start_frac * t[-1], args.fit_end_frac * t[-1], color="orange", alpha=0.15, label="fit window")
+        ax.set_xscale("log"); ax.set_yscale("log")
+        ax.set_xlabel("t / ps"); ax.set_ylabel("MSD / A^2"); ax.set_title(f"{label}: log-log MSD")
+        ax.legend(fontsize=7)
+
+        # local slope vs t
+        t_mid, slopes = local_slope(t, msd, n_points=args.n_slope_points)
+        ax2 = axes[1, col]
+        ax2.plot(t_mid, slopes)
+        ax2.axhline(1.0, color="k", ls="--", lw=1)
+        ax2.axvspan(args.fit_start_frac * t[-1], args.fit_end_frac * t[-1], color="orange", alpha=0.15)
+        ax2.set_xlabel("t / ps"); ax2.set_ylabel("local d(ln MSD)/d(ln t)"); ax2.set_title(f"{label}: local slope")
+        ax2.set_ylim(0, 2.2)
+
+        summarize_window(t, t_mid, slopes, args.fit_start_frac, args.fit_end_frac)
+
+        # per-particle D spread -- how much noise comes from having few ions
+        D_i = per_particle_D(t, msd_by_particle, args.fit_start_frac, args.fit_end_frac)
+        report_particle_spread(D_i, label)
+
+    plt.tight_layout()
+    plt.savefig(args.out, dpi=140)
+    print(f"\nPlot saved to {args.out}")
+
+
+if __name__ == "__main__":
+    main()
