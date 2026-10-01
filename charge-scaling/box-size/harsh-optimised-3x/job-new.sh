@@ -24,4 +24,4 @@ export OMP_NUM_THREADS=$CPUS_PER_TASK
 
 echo "Using NTASKS=$NTASKS CPUS_PER_TASK=$CPUS_PER_TASK OMP_NUM_THREADS=$OMP_NUM_THREADS"
 
-mpirun -np $NTASKS lmp -sf omp -pk omp $CPUS_PER_TASK mode mixed -in in.lmp
+mpirun -np $NTASKS lmp -sf opt -sf omp -pk omp $CPUS_PER_TASK -in in.lmp

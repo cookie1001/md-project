@@ -1,0 +1,1 @@
+For now, we just do some simple LJ scaling on Li molecule in mixed geometric interactions, considering one particular charge-scaled structure. **We look at LiPF6 0.7-scale** since it had decent self-diff structure but was genuinely incosistent on density.
