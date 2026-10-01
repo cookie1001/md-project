@@ -1,0 +1,1 @@
+May want to do a full-fidelity one too on HPC (can batch as 10ns equilibriation + 10ns production in one day, then another batch on HPC from production final stage.)
