@@ -69,7 +69,7 @@ fix VAVG all ave/time 100 5000 5000000 v_vinst
                                      # block-average vol every 100 steps, 10000 samples -> averages the
                                      # last 1 ns of equilibration, output at step 5mil
 
-run 5000000                         # 7 ns of NPT equilibration at 298.15 K, 1 atm (dt=2fs)
+run 5000000                         # 10 ns of NPT equilibration at 298.15 K, 1 atm (dt=2fs)
 
 write_data data.eq.lmp              # snapshot at end of equilibration (pre-rescale)
 
