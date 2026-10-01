@@ -3,6 +3,7 @@
 
 units real                          # kcal/mol, Angstrom, fs - standard for organic/OPLS systems
 boundary p p p                      # periodic boundary conditions in all 3 directions
+newton on
 
 atom_style full                     # supports molecular topology + partial charges (needed for OPLS)
 bond_style harmonic                 # U_bond = k(r-r0)^2
