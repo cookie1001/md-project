@@ -1,8 +1,9 @@
-# created by fftool
+# created by fftool - trying pair optimsations too.
 
 
 units real                          # kcal/mol, Angstrom, fs - standard for organic/OPLS systems
 boundary p p p                      # periodic boundary conditions in all 3 directions
+newton on
 
 atom_style full                     # supports molecular topology + partial charges (needed for OPLS)
 bond_style harmonic                 # U_bond = k(r-r0)^2
@@ -38,8 +39,8 @@ reset_timestep 0                    # start the timestep counter fresh after min
 # differently here. Check the Bond Coeffs section of this system's data.lmp before trusting "b 4".
 fix SHAKE all shake 0.0001 20 0 b 4 # constrain bond type 4 (X-H) rigid - CONFIRM this is still correct
 
-neighbor 2.0 bin                    # 2A skin distance for neighbor list, binned search
-# neigh_modify delay 0 every 1 check yes
+neighbor 1.75 bin                    # 2A skin distance for neighbor list, binned search
+neigh_modify delay 2 every 1 check yes
 
 timestep 2.0                        
 
