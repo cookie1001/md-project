@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --job-name=test
+#SBATCH --job-name=seed-2
 #SBATCH --partition=icelake
 #SBATCH --nodes=1
 #SBATCH --ntasks=6
 #SBATCH --cpus-per-task=8
-#SBATCH --time=000:05:00
+#SBATCH --time=006:00:00
 #SBATCH --mem=16G
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=a1944734@adelaide.edu.au
@@ -24,4 +24,4 @@ export OMP_NUM_THREADS=$CPUS_PER_TASK
 
 echo "Using NTASKS=$NTASKS CPUS_PER_TASK=$CPUS_PER_TASK OMP_NUM_THREADS=$OMP_NUM_THREADS"
 
-mpirun -np $NTASKS lmp -sf opt -sf omp -pk omp $CPUS_PER_TASK -in test.lmp
+mpirun -np $NTASKS lmp -sf opt -sf omp -pk omp $CPUS_PER_TASK -in in.lmp

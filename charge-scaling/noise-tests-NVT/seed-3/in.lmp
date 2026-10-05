@@ -16,6 +16,11 @@ pair_modify mix geometric tail yes             # geometric combining rule (OPLS 
 read_data data.eq.lmp                             # topology, coordinates, charges, box from fftool
 # read_restart restart1.lmp
 
+
+#In the actual run, volume rescaling takes place after snapshot so we use the exact same vol rescale from liotf-0.7:
+variable lscale equal 0.998568938484147
+change_box all x scale ${lscale} y scale ${lscale} z scale ${lscale} remap
+
 kspace_style pppm 1.0e-4            # particle-particle particle-mesh for long-range electrostatics, O(NlogN)
 
 pair_coeff    1    1     0.105000     3.750000  # COC COC
@@ -58,6 +63,6 @@ restart 250000 restart1.lmp restart2.lmp
 fix TSTAT all nvt temp ${TK} ${TK} 100
 
 # --- NVT production (30 ns) ---
-run 30000000                        # 60 ns production run for MSD, RDF, Onsager coefficient analysis (dt=2fs)
+run 15000000                        
 
 write_data data.prod.lmp            # final structure/topology snapshot after production
