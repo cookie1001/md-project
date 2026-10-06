@@ -5,20 +5,26 @@
     "target_P_atm": 1,
     "density_gcm3": 1.2582,
     "D_cation_m2s": 1.8e-10,
-    "D_anion_m2s": 1.72e-10
+    "D_anion_m2s": 1.72e-10,
+    "coordination_ec": 2.0,
+    "coordination_dmc": 0.9
   },
   "fsi": {
     "target_T_K": 298.15,
     "target_P_atm": 1,
     "density_gcm3": 1.273,
     "D_cation_m2s": 2.03e-10,
-    "D_anion_m2s": 2.98e-10
+    "D_anion_m2s": 2.98e-10,
+    "coordination_ec": 2.0,
+    "coordination_dmc": 1.22
   },
   "pf6": {
     "target_T_K": 298.15,
     "target_P_atm": 1,
     "density_gcm3": 1.289,
     "D_cation_m2s": 1.76e-10,
-    "D_anion_m2s": 2.63e-10
+    "D_anion_m2s": 2.63e-10,
+    "coordination_ec": 2.55,
+    "coordination_dmc": 1.24
   }
 }

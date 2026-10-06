@@ -9,17 +9,22 @@ md_common.py, so both scripts compute MSD identically.
 
 Usage:
     python baseline.py dump.lammpstrj --data data.lammps --salt pf6 \
-        --cation-sel "type Li" --anion-sel "type P" \
-        --ec-sel "type 3" --dmc-sel "type 7"
+        --cation-sel "type 9" --anion-sel "type 7" \
+        --ec-sel "type 6" --dmc-sel "type 4" --o-sel "type 2"
 
 --cation-sel/--anion-sel select a single representative atom per ion, used
 for MSD (translational diffusion doesn't care which atom you track).
 --ec-sel/--dmc-sel likewise select a single atom unique to each EC/DMC
-molecule -- used directly (not expanded) for the EC/DMC self-diffusion and
-g(r) calculations below, and separately expanded via MDAnalysis's `byres`
-to the full residue for solvation_analysis, since coordination-number
-detection needs whole molecules to correctly identify which atom
-coordinates Li+ (not necessarily the one you selected).
+molecule -- used directly for the EC/DMC self-diffusion (MSD).
+--o-sel selects the coordinating (carbonyl) oxygen type shared by EC and DMC.
+It is combined with `byres` on --ec-sel/--dmc-sel to get each solvent's OWN
+carbonyl oxygens (type alone can't separate EC from DMC), and those oxygen
+groups are what Li+ coordination is measured against: both the Li-O g(r)
+plots and solvation_analysis (cutoff = first trough of the Li-O RDF, and
+coordination number = molecules with a carbonyl O inside that cutoff).
+The anion is the exception: its group is the whole anion residue (all
+atoms), so its cutoff/CN is an exploratory all-atom quantity -- it does not
+affect the EC/DMC coordination numbers (each solvent is counted separately).
 Requires atom_style full (per-atom molecule IDs) in the LAMMPS data file
 for `byres` to resolve correctly -- true for fftool-generated systems.
 
@@ -32,7 +37,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from solvation_analysis import Solute
-from MDAnalysis.analysis.rdf import InterRDF
 
 from md_common import load_trajectory, compute_msd, fit_D, density_gcm3, report
 
@@ -42,10 +46,13 @@ def main():
     ap.add_argument("dump", help="LAMMPS dump/trajectory file")
     ap.add_argument("--data", required=True, help="LAMMPS data file (topology: types, masses, molecule ids)")
     ap.add_argument("--salt", required=True, choices=["otf", "fsi", "pf6"])
-    ap.add_argument("--cation-sel", required=True, help='MDAnalysis selection for the cation, e.g. "type Li"')
-    ap.add_argument("--anion-sel", required=True, help='MDAnalysis selection for one representative anion atom (used for MSD)')
-    ap.add_argument("--ec-sel", required=True, help='MDAnalysis selection for one atom unique to each EC molecule, e.g. "type 3" (used directly for EC MSD/g(r); expanded via byres to the full molecule for solvation analysis)')
-    ap.add_argument("--dmc-sel", required=True, help='MDAnalysis selection for one atom unique to each DMC molecule, e.g. "type 7" (used directly for DMC MSD/g(r); expanded via byres to the full molecule for solvation analysis)')
+    ap.add_argument("--cation-sel", required=True, help='MDAnalysis selection for the cation, e.g. "type 9"')
+    ap.add_argument("--anion-sel", required=True, help='MDAnalysis selection for one representative anion atom (used for MSD; expanded via byres to the whole anion for the exploratory all-atom Li-anion g(r)/CN)')
+    ap.add_argument("--ec-sel", required=True, help='MDAnalysis selection for one atom unique to each EC molecule, e.g. "type 6" (used for EC MSD; expanded via byres to find EC\'s own oxygens)')
+    ap.add_argument("--dmc-sel", required=True, help='MDAnalysis selection for one atom unique to each DMC molecule, e.g. "type 4" (used for DMC MSD; expanded via byres to find DMC\'s own oxygens)')
+    ap.add_argument("--o-sel", required=True,
+                    help='selection for the coordinating (carbonyl) oxygen type shared by EC and DMC, e.g. "type 2"; '
+                         'combined with byres on --ec-sel/--dmc-sel to get each solvent\'s own oxygens for g(r) and solvation analysis')
     ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps")
     ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
     ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
@@ -58,23 +65,30 @@ def main():
     u, cations, anions = load_trajectory(
         args.dump, args.data, args.cation_sel, args.anion_sel,
         dedupe=args.dedupe, start_step=args.start_step,
+        dt_ps=args.dt_ps
     )
 
-    # single representative atoms, for EC/DMC MSD + g(r) -- one atom per
-    # molecule, the standard convention for both self-diffusion and
-    # solvent-coordination RDFs (tracking every atom of the solvent would
-    # smear the g(r) peak over carbons/hydrogens that aren't the
-    # coordinating site).
+    # single representative atoms, for EC/DMC MSD -- one atom per molecule,
+    # the standard convention for self-diffusion
     ec_atoms = u.select_atoms(args.ec_sel)
     dmc_atoms = u.select_atoms(args.dmc_sel)
     if len(ec_atoms) == 0 or len(dmc_atoms) == 0:
         raise SystemExit(f"Selection matched no atoms (ec: {len(ec_atoms)}, dmc: {len(dmc_atoms)}). "
                           f"Check --ec-sel/--dmc-sel.")
 
-    # full-residue groups, for solvation_analysis ONLY (coordination-number
-    # detection needs the whole molecule, not just the one tracked atom)
-    ec_residues = u.select_atoms(f"byres {args.ec_sel}")
-    dmc_residues = u.select_atoms(f"byres {args.dmc_sel}")
+    # coordinating oxygens of each solvent: the molecules found via byres on the
+    # unique atom, restricted to the shared carbonyl-oxygen type. These groups
+    # are used for BOTH the Li-O g(r) and solvation_analysis, so the RDF, the
+    # cutoff (first trough of this RDF) and the coordination number all refer
+    # to the same atoms.
+    ec_coord = u.select_atoms(f"(byres ({args.ec_sel})) and ({args.o_sel})")
+    dmc_coord = u.select_atoms(f"(byres ({args.dmc_sel})) and ({args.o_sel})")
+    if len(ec_coord) == 0 or len(dmc_coord) == 0:
+        raise SystemExit(f"--o-sel matched no oxygens (EC: {len(ec_coord)}, DMC: {len(dmc_coord)}). "
+                          f"Check --o-sel against --ec-sel/--dmc-sel.")
+    print(f"Li-O groups: {len(ec_coord)} EC oxygens, {len(dmc_coord)} DMC oxygens")
+
+    # anion: whole residue (all atoms) -- exploratory, see module docstring
     anion_residues = u.select_atoms(f"byres {args.anion_sel}")
 
     t_cat, msd_cat, _ = compute_msd(cations, args.dt_ps)
@@ -94,43 +108,50 @@ def main():
         print(f"{ty}: {n:5d} atoms")
 
     # --- Li+ solvation shell (Cohen et al. 2023, JOSS 8(84), 5183) ---
+    # solvation_analysis builds its own Li-solvent RDF for each group, finds the
+    # first trough (the cutoff), then counts molecules with a group atom inside
+    # it. norm="rdf" makes that RDF a true g(r) so it can be plotted directly
+    # below (the trough position is unchanged by the normalisation).
     anion_label = args.salt.upper()
     solute = Solute.from_atoms(
         cations,
-        {"EC": ec_residues, "DMC": dmc_residues, anion_label: anion_residues},
+        {"EC": ec_coord, "DMC": dmc_coord, anion_label: anion_residues},
         solute_name="Li",
+        rdf_init_kwargs={"norm": "rdf", "range": (0.0, 10.0), "nbins": 100},
     )
+    # Fallback radii for cases where automatic shell detection fails
+    solute.radii["EC"] = 3.0
+    solute.radii["DMC"] = 3.0
+    solute.radii[anion_label] = 3.0
+    
     solute.run()
+
+    ref = json.load(open(args.ref))[args.salt]
 
     print("\n=== Li+ first solvation shell (solvation_analysis) ===")
     coord = solute.coordination.coordination_numbers
     total_N = sum(coord.values())
     for name, n in coord.items():
-        print(f"{name:>8s}: N = {n:.3f}  (cutoff {solute.radii[name]:.2f} A)")
-    print(f"{'total':>8s}: N = {total_N:.3f}")
+        tag = " (all anion atoms, exploratory)" if name == anion_label else " (carbonyl O)"
+        print(f"{name:>8s}: cutoff {solute.radii[name]:.2f} A{tag}")
+        report(f"CN({name})", n, ref.get(f"coordination_{name.lower()}"), "")
+    print(f"{'total':>8s}: N = {total_N:.3f}  (includes the exploratory anion term)")
 
-    # g(r): EC/DMC use the single tracked atom per molecule (ec_atoms/
-    # dmc_atoms), not the full byres-expanded residue -- an all-atom RDF
-    # averages in every carbon/hydrogen along with the actual coordinating
-    # site, which isn't the standard way these are plotted. The anion RDF
-    # is left on the full residue, unchanged, since only EC/DMC were asked
-    # for here; say if you'd like that switched to the single-atom anion
-    # selection too, for consistency.
-    rdf_groups = {"EC": ec_atoms, "DMC": dmc_atoms, anion_label: anion_residues}
+    # g(r): plotted straight from the RDF solvation_analysis used to find the
+    # cutoff, so the dashed line is the trough of exactly this curve.
     rdf_out = str(Path(args.out).with_name(Path(args.out).stem + "_rdf"))
-    for name, group in rdf_groups.items():
-        rdf = InterRDF(cations, group, range=(0.0, 10.0))
-        rdf.run()
+    for name in solute.solvents:
+        bins, g = solute.rdf_data["Li"][name]
+        title = f"Li-{name} (all anion atoms)" if name == anion_label else f"Li-{name} (carbonyl O)"
         plt.figure(figsize=(5, 3.5))
-        plt.plot(rdf.results.bins, rdf.results.rdf)
+        plt.plot(bins, g)
+        plt.hlines(1.0, xmin=0, xmax=bins[-1], color="k", ls=":", lw=0.8)
         plt.axvline(solute.radii[name], color="k", ls="--", label=f"cutoff = {solute.radii[name]:.2f} A")
-        plt.xlabel("r / A"); plt.ylabel("g(r)"); plt.title(f"Li-{name}")
+        plt.xlabel("r / A"); plt.ylabel("g(r)"); plt.title(title)
         plt.legend(); plt.tight_layout()
         plt.savefig(f"{rdf_out}_{name}.png", dpi=140)
         plt.close()
     print(f"RDF/cutoff plots saved to {rdf_out}_<solvent>.png")
-
-    ref = json.load(open(args.ref))[args.salt]
 
     print(f"\n=== {args.dump} | salt={args.salt.upper()} ===")
     report("density", density, ref.get("density_gcm3"), " g/cm3")

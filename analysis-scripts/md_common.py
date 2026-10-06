@@ -28,7 +28,7 @@ def dedupe_dump(infile, outfile):
             f.writelines(lines[s:e])
 
 
-def load_trajectory(dump, data, cation_sel, anion_sel, dedupe=False, start_step=0):
+def load_trajectory(dump, data, cation_sel, anion_sel, dedupe=False, start_step=0, dt_ps=1.0):
     """Load a LAMMPS dump into an in-memory MDAnalysis Universe, apply the
     equilibration cut at start_step, and return (universe, cations, anions).
     Identical to the loading logic baseline.py used inline -- factored out
@@ -41,7 +41,7 @@ def load_trajectory(dump, data, cation_sel, anion_sel, dedupe=False, start_step=
             dedupe_dump(dump, clean)
         traj = clean
 
-    u = mda.Universe(data, traj, topology_format="DATA", format="LAMMPSDUMP")
+    u = mda.Universe(data, traj, topology_format="DATA", format="LAMMPSDUMP", dt = dt_ps)
 
     cations = u.select_atoms(cation_sel)
     anions = u.select_atoms(anion_sel)
