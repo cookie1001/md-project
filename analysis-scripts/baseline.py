@@ -112,18 +112,14 @@ def main():
     # first trough (the cutoff), then counts molecules with a group atom inside
     # it. norm="rdf" makes that RDF a true g(r) so it can be plotted directly
     # below (the trough position is unchanged by the normalisation).
-    anion_label = args.salt.upper()
+        anion_label = args.salt.upper()
     solute = Solute.from_atoms(
         cations,
         {"EC": ec_coord, "DMC": dmc_coord, anion_label: anion_residues},
         solute_name="Li",
+        kernel_kwargs={"default": 3.0, "failure_behavior": "warn"},
         rdf_init_kwargs={"norm": "rdf", "range": (0.0, 10.0), "nbins": 100},
     )
-    # Fallback radii for cases where automatic shell detection fails
-    solute.radii["EC"] = 3.0
-    solute.radii["DMC"] = 3.0
-    solute.radii[anion_label] = 3.0
-    
     solute.run()
 
     ref = json.load(open(args.ref))[args.salt]
