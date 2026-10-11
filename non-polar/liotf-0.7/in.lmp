@@ -46,8 +46,7 @@ variable PBAR equal 1.0             # 1 atm target pressure
 
 velocity all create ${TK} 1     # assign initial Maxwell-Boltzmann velocities at TK, seed 1
 
-fix TPSTAT all npt temp ${TK} ${TK} 100 iso ${PBAR} ${PBAR} 1000
-                                     # NPT: Nose-Hoover thermostat (100 fs damping), isotropic barostat (1000 fs damping)
+fix TPSTAT all npt temp ${TK} ${TK} 200 iso ${PBAR} ${PBAR} 2000
 
 thermo 1000                         # print thermo output every 1000 steps
 thermo_style custom step cpu etotal ke pe evdwl ecoul elong temp press vol density
@@ -62,9 +61,9 @@ restart 250000 restart1.lmp restart2.lmp
 # --- NPT equilibration (10 ns) ---
 variable vinst equal vol            # instantaneous volume, sampled during equilibration
 
-fix VAVG all ave/time 100 15000 5000000 v_vinst
-                                     # block-average vol every 100 steps, 10000 samples -> averages the
-                                     # last 3 ns of equilibration, output at step 5mil
+fix VAVG all ave/time 100 25000 5000000 v_vinst
+                                     # block-average vol every 100 steps, 25000 samples -> averages the
+                                     # last 5 ns of equilibration, output at step 5mil
 
 run 5000000                         # 10 ns of NPT equilibration at 298.15 K, 1 atm (dt=2fs)
 
@@ -79,7 +78,7 @@ write_data data.nvt_start.lmp
 
 unfix VAVG
 unfix TPSTAT
-fix TSTAT all nvt temp ${TK} ${TK} 100
+fix TSTAT all nvt temp ${TK} ${TK} 200
                                      # switch to NVT for production: volume fixed, only temp thermostatted
 
 # --- NVT production (50 ns) ---

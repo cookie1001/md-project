@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --job-name=test
+#SBATCH --job-name=test-otf
 #SBATCH --partition=icelake
 #SBATCH --nodes=1
 #SBATCH --ntasks=6
 #SBATCH --cpus-per-task=8
-#SBATCH --time=000:02:00
+#SBATCH --time=000:05:00
 #SBATCH --mem=16G
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=a1944734@adelaide.edu.au
