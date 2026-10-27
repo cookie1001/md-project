@@ -9,7 +9,7 @@ md_common.py, so both scripts compute MSD identically.
 
 Usage:
     python baseline.py dump.lammpstrj --data data.lammps --salt pf6 \
-        --cation-sel "type 9" --anion-sel "type 7" \
+        --cation-sel "type 9" --anion-sel "type 7" --anion-coord-sel "type 8" \
         --ec-sel "type 6" --dmc-sel "type 4" --o-sel "type 2"
 
 --cation-sel/--anion-sel select a single representative atom per ion, used
@@ -22,9 +22,14 @@ carbonyl oxygens (type alone can't separate EC from DMC), and those oxygen
 groups are what Li+ coordination is measured against: both the Li-O g(r)
 plots and solvation_analysis (cutoff = first trough of the Li-O RDF, and
 coordination number = molecules with a carbonyl O inside that cutoff).
-The anion is the exception: its group is the whole anion residue (all
-atoms), so its cutoff/CN is an exploratory all-atom quantity -- it does not
-affect the EC/DMC coordination numbers (each solvent is counted separately).
+The anion is treated the same way: --anion-coord-sel selects the anion's
+coordinating atom type (e.g. F for PF6, sulfonyl O for OTf/FSI) and is combined
+with `byres` on --anion-sel to get each anion's OWN coordinating atoms, which get
+their own Li-anion g(r), cutoff and CN. Each species is counted separately, so the
+anion term does not affect the EC/DMC coordination numbers.
+EC/DMC self-diffusion is compared with PGSE-NMR references (interpolated to this
+system's x_EC) when reference_data.json has D_ec_m2s / D_dmc_m2s for the salt
+(PF6 and FSI only; OTf has none, so the raw value is printed).
 Requires atom_style full (per-atom molecule IDs) in the LAMMPS data file
 for `byres` to resolve correctly -- true for fftool-generated systems.
 
@@ -47,7 +52,10 @@ def main():
     ap.add_argument("--data", required=True, help="LAMMPS data file (topology: types, masses, molecule ids)")
     ap.add_argument("--salt", required=True, choices=["otf", "fsi", "pf6"])
     ap.add_argument("--cation-sel", required=True, help='MDAnalysis selection for the cation, e.g. "type 9"')
-    ap.add_argument("--anion-sel", required=True, help='MDAnalysis selection for one representative anion atom (used for MSD; expanded via byres to the whole anion for the exploratory all-atom Li-anion g(r)/CN)')
+    ap.add_argument("--anion-sel", required=True, help='MDAnalysis selection for one representative anion atom (used for MSD; expanded via byres to find the anion\'s own coordinating atoms)')
+    ap.add_argument("--anion-coord-sel", required=True,
+                    help='selection for the anion\'s coordinating atom type, e.g. "type 8" (F for PF6, sulfonyl O for OTf/FSI); '
+                         'combined with byres on --anion-sel to get each anion\'s own coordinating atoms for g(r) and solvation analysis')
     ap.add_argument("--ec-sel", required=True, help='MDAnalysis selection for one atom unique to each EC molecule, e.g. "type 6" (used for EC MSD; expanded via byres to find EC\'s own oxygens)')
     ap.add_argument("--dmc-sel", required=True, help='MDAnalysis selection for one atom unique to each DMC molecule, e.g. "type 4" (used for DMC MSD; expanded via byres to find DMC\'s own oxygens)')
     ap.add_argument("--o-sel", required=True,
@@ -88,8 +96,14 @@ def main():
                           f"Check --o-sel against --ec-sel/--dmc-sel.")
     print(f"Li-O groups: {len(ec_coord)} EC oxygens, {len(dmc_coord)} DMC oxygens")
 
-    # anion: whole residue (all atoms) -- exploratory, see module docstring
-    anion_residues = u.select_atoms(f"byres {args.anion_sel}")
+    # anion: coordinating atoms of each anion, same treatment as EC/DMC: the anions
+    # found via byres on the representative atom, restricted to --anion-coord-sel.
+    anion_coord = u.select_atoms(f"(byres ({args.anion_sel})) and ({args.anion_coord_sel})")
+    if len(anion_coord) == 0:
+        raise SystemExit(f"--anion-coord-sel matched no atoms. Check --anion-coord-sel against --anion-sel.")
+    anion_label = args.salt.upper()
+    print(f"Li-{anion_label} group: {len(anion_coord)} anion coordinating atoms")
+    site = {"EC": "carbonyl O", "DMC": "carbonyl O", anion_label: "anion coordinating atoms"}
 
     t_cat, msd_cat, _ = compute_msd(cations, args.dt_ps)
     t_an, msd_an, _ = compute_msd(anions, args.dt_ps)
@@ -112,10 +126,9 @@ def main():
     # first trough (the cutoff), then counts molecules with a group atom inside
     # it. norm="rdf" makes that RDF a true g(r) so it can be plotted directly
     # below (the trough position is unchanged by the normalisation).
-        anion_label = args.salt.upper()
     solute = Solute.from_atoms(
         cations,
-        {"EC": ec_coord, "DMC": dmc_coord, anion_label: anion_residues},
+        {"EC": ec_coord, "DMC": dmc_coord, anion_label: anion_coord},
         solute_name="Li",
         kernel_kwargs={"default": 3.0, "failure_behavior": "warn"},
         rdf_init_kwargs={"norm": "rdf", "range": (0.0, 10.0), "nbins": 100},
@@ -127,18 +140,20 @@ def main():
     print("\n=== Li+ first solvation shell (solvation_analysis) ===")
     coord = solute.coordination.coordination_numbers
     total_N = sum(coord.values())
+    # NOTE: for the multi-atom anion group, check whether solvation_analysis counts
+    # coordinating atoms or distinct anions in CN (EC/DMC are unaffected: one carbonyl
+    # O per molecule, so atoms == molecules).
     for name, n in coord.items():
-        tag = " (all anion atoms, exploratory)" if name == anion_label else " (carbonyl O)"
-        print(f"{name:>8s}: cutoff {solute.radii[name]:.2f} A{tag}")
+        print(f"{name:>8s}: cutoff {solute.radii[name]:.2f} A ({site[name]})")
         report(f"CN({name})", n, ref.get(f"coordination_{name.lower()}"), "")
-    print(f"{'total':>8s}: N = {total_N:.3f}  (includes the exploratory anion term)")
+    print(f"{'total':>8s}: N = {total_N:.3f}")
 
     # g(r): plotted straight from the RDF solvation_analysis used to find the
     # cutoff, so the dashed line is the trough of exactly this curve.
     rdf_out = str(Path(args.out).with_name(Path(args.out).stem + "_rdf"))
     for name in solute.solvents:
         bins, g = solute.rdf_data["Li"][name]
-        title = f"Li-{name} (all anion atoms)" if name == anion_label else f"Li-{name} (carbonyl O)"
+        title = f"Li-{name} ({site[name]})"
         plt.figure(figsize=(5, 3.5))
         plt.plot(bins, g)
         plt.hlines(1.0, xmin=0, xmax=bins[-1], color="k", ls=":", lw=0.8)
@@ -153,10 +168,11 @@ def main():
     report("density", density, ref.get("density_gcm3"), " g/cm3")
     report("D(cation)", D_cat, ref.get("D_cation_m2s"), " m2/s")
     report("D(anion)", D_an, ref.get("D_anion_m2s"), " m2/s")
-    # EC/DMC: no reference value to compare against -- report() with
-    # target=None just prints the raw number, no (exp ..., err%) tacked on.
-    report("D(EC)", D_ec, None, " m2/s")
-    report("D(DMC)", D_dmc, None, " m2/s")
+    # EC/DMC: PGSE-NMR references (interpolated to this system's x_EC) exist for PF6
+    # and FSI only. For OTf, ref.get() returns None and report() just prints the raw
+    # number, no (exp ..., err%) tacked on.
+    report("D(EC)", D_ec, ref.get("D_ec_m2s"), " m2/s")
+    report("D(DMC)", D_dmc, ref.get("D_dmc_m2s"), " m2/s")
 
     plt.figure(figsize=(5, 3.5))
     plt.plot(t_cat, msd_cat, label="cation")

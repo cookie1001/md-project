@@ -1,0 +1,17 @@
+MONOMERS
+# name   q/e   mu/D
+#from opls and pol
+ec       0     6.0356
+dmc      0     1.0792
+#from clandpol
+pf6-    -1     0.0000
+fsi-    -1     0.4245
+otf-    -1     4.1463
+DIMERS
+# m1     m2     r_COM/A
+ec       ec     4.3190
+ec       dmc    4.2130
+dmc      dmc    4.0370
+pf6      ec     4.5563
+pf6      dmc    4.4870
+# fsi/otf with ec and dmc: not available. Needs DFT or an MD estimate.

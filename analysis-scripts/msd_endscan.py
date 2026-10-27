@@ -15,7 +15,12 @@ end_frac = 0.8 reproduces baseline.py's default fit.
 Usage:
     python msd_endscan.py dump.lammpstrj --data data.lammps --salt pf6 \
         --cation-sel "type Li" --anion-sel "type P" --dt-ps 2.0 \
-        --start-frac 0.2 --end-fracs 0.3 0.4 0.5 0.6 0.7 0.8 0.9
+        --start-frac 0.2 --end-fracs 0.3 0.4 0.5 0.6 0.7 0.8 0.9 \
+        --ec-sel "type 6" --dmc-sel "type 4"
+
+--ec-sel/--dmc-sel (optional) add EC and DMC: a second table plus a separate
+figure <out stem>_solvent.png, using D_ec_m2s / D_dmc_m2s from the JSON when
+present (PF6 and FSI).
 """
 import argparse, json
 from pathlib import Path
@@ -27,13 +32,58 @@ import matplotlib.pyplot as plt
 from md_common import load_trajectory, compute_msd, fit_D, report
 
 
+def scan_table(species, end_fracs, start_frac, t_total_ns):
+    """species: list of (name, t, msd, ref_D or None). Prints one table (D and
+    err% per species) and the spread across windows; returns {name: D array}."""
+    t_start_ns = start_frac * t_total_ns
+    t_end_ns = end_fracs * t_total_ns
+    Ds = {n: np.array([fit_D(t, msd, start_frac, ef) for ef in end_fracs]) for n, t, msd, _ in species}
+
+    head = f"{'end_frac':>8s} {'end/ns':>8s} {'win/ns':>7s}"
+    for n, *_ in species:
+        head += f" {'D(' + n + ') m2/s':>16s} {'err%':>8s}"
+    print(head)
+    for k, (ef, te) in enumerate(zip(end_fracs, t_end_ns)):
+        row = f"{ef:8.3f} {te:8.2f} {te - t_start_ns:7.2f}"
+        for n, _, _, ref in species:
+            d = Ds[n][k]
+            e = f"{100 * (d - ref) / ref:+8.2f}" if ref else f"{'--':>8s}"
+            row += f" {d:16.4e} {e}"
+        print(row)
+
+    print("\nSpread across the scanned windows (max-min relative to mean; small = stable):")
+    for n, *_ in species:
+        D = Ds[n]
+        print(f"{'D(' + n + ')':>12s}: mean {D.mean():.4e} m2/s, range {100 * (D.max() - D.min()) / D.mean():.1f}%")
+    for n, _, _, ref in species:
+        if ref:
+            report(f"ref {n}", ref, None, " m2/s")
+    return Ds, t_end_ns, t_start_ns
+
+
+def scan_plot(species, Ds, t_end_ns, t_start_ns, out):
+    fig, ax = plt.subplots(figsize=(5.5, 3.8))
+    for n, _, _, ref in species:
+        line, = ax.plot(t_end_ns, Ds[n], "o-", label=n)
+        if ref:
+            ax.axhline(ref, color=line.get_color(), ls="--", lw=0.8, label=f"{n} ref")
+    ax.set_xlabel(f"fit window end / ns (start fixed at {t_start_ns:.2f} ns)")
+    ax.set_ylabel("D / m$^2$ s$^{-1}$")
+    ax.legend(fontsize=7); fig.tight_layout()
+    fig.savefig(out, dpi=140)
+    plt.close(fig)
+    print(f"Plot saved to {out}")
+
+
 def main():
-    ap = argparse.ArgumentParser(description="D(cation)/D(anion) vs MSD fit-window end fraction (fixed start).")
+    ap = argparse.ArgumentParser(description="D(cation)/D(anion)[/D(EC)/D(DMC)] vs MSD fit-window end fraction (fixed start).")
     ap.add_argument("dump", help="LAMMPS dump/trajectory file")
     ap.add_argument("--data", required=True, help="LAMMPS data file (topology: types, masses, molecule ids)")
     ap.add_argument("--salt", required=True, choices=["otf", "fsi", "pf6"])
     ap.add_argument("--cation-sel", required=True, help='MDAnalysis selection for the cation, e.g. "type Li"')
     ap.add_argument("--anion-sel", required=True, help="MDAnalysis selection for one representative anion atom (used for MSD)")
+    ap.add_argument("--ec-sel", default=None, help='optional: one atom unique to each EC molecule, e.g. "type 6"; adds EC to the scan')
+    ap.add_argument("--dmc-sel", default=None, help='optional: one atom unique to each DMC molecule, e.g. "type 4"; adds DMC to the scan')
     ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps (2.0 for dump every 1000 steps at 2 fs)")
     ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
     ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
@@ -62,40 +112,28 @@ def main():
         raise SystemExit("No end fractions larger than --start-frac.")
 
     ref = json.load(open(args.ref))[args.salt]
-    ref_cat, ref_an = ref.get("D_cation_m2s"), ref.get("D_anion_m2s")
+    ions = [("cation", t_cat, msd_cat, ref.get("D_cation_m2s")),
+            ("anion", t_an, msd_an, ref.get("D_anion_m2s"))]
 
-    D_cat = np.array([fit_D(t_cat, msd_cat, args.start_frac, ef) for ef in end_fracs])
-    D_an = np.array([fit_D(t_an, msd_an, args.start_frac, ef) for ef in end_fracs])
-    t_end_ns = end_fracs * t_total_ns
-    t_start_ns = args.start_frac * t_total_ns
+    print(f"\n=== {args.dump} | salt={args.salt.upper()} | MSD length {t_total_ns:.2f} ns | fit start {args.start_frac:g} ({t_total_ns * args.start_frac:.2f} ns) ===")
+    Ds, t_end_ns, t_start_ns = scan_table(ions, end_fracs, args.start_frac, t_total_ns)
+    scan_plot(ions, Ds, t_end_ns, t_start_ns, args.out)
 
-    print(f"\n=== {args.dump} | salt={args.salt.upper()} | MSD length {t_total_ns:.2f} ns | fit start {args.start_frac:g} ({t_start_ns:.2f} ns) ===")
-    print(f"{'end_frac':>8s} {'end/ns':>8s} {'win/ns':>7s} {'D(cation) m2/s':>16s} {'err%':>8s} {'D(anion) m2/s':>16s} {'err%':>8s}")
-    for ef, te, dc, da in zip(end_fracs, t_end_ns, D_cat, D_an):
-        ec = f"{100 * (dc - ref_cat) / ref_cat:+8.2f}" if ref_cat else f"{'--':>8s}"
-        ea = f"{100 * (da - ref_an) / ref_an:+8.2f}" if ref_an else f"{'--':>8s}"
-        print(f"{ef:8.3f} {te:8.2f} {te - t_start_ns:7.2f} {dc:16.4e} {ec} {da:16.4e} {ea}")
-
-    print("\nSpread across the scanned windows (max-min relative to mean; small = stable):")
-    for name, D in (("D(cation)", D_cat), ("D(anion)", D_an)):
-        print(f"{name:>12s}: mean {D.mean():.4e} m2/s, range {100 * (D.max() - D.min()) / D.mean():.1f}%")
-    if ref_cat:
-        report("ref cation", ref_cat, None, " m2/s")
-    if ref_an:
-        report("ref anion", ref_an, None, " m2/s")
-
-    fig, ax = plt.subplots(figsize=(5.5, 3.8))
-    l1, = ax.plot(t_end_ns, D_cat, "o-", label="cation")
-    l2, = ax.plot(t_end_ns, D_an, "s-", label="anion")
-    if ref_cat:
-        ax.axhline(ref_cat, color=l1.get_color(), ls="--", lw=0.8, label="cation ref")
-    if ref_an:
-        ax.axhline(ref_an, color=l2.get_color(), ls="--", lw=0.8, label="anion ref")
-    ax.set_xlabel(f"fit window end / ns (start fixed at {t_start_ns:.2f} ns)")
-    ax.set_ylabel("D / m$^2$ s$^{-1}$")
-    ax.legend(fontsize=7); fig.tight_layout()
-    fig.savefig(args.out, dpi=140)
-    print(f"\nPlot saved to {args.out}")
+    # EC / DMC: separate table and figure (<out stem>_solvent<suffix>). Reference
+    # D_ec_m2s / D_dmc_m2s exist in the JSON for PF6 and FSI only; OTf prints raw D.
+    solv = []
+    for name, sel, key in (("EC", args.ec_sel, "D_ec_m2s"), ("DMC", args.dmc_sel, "D_dmc_m2s")):
+        if sel:
+            g = u.select_atoms(sel)
+            if len(g) == 0:
+                raise SystemExit(f"--{name.lower()}-sel matched no atoms")
+            t, msd, _ = compute_msd(g, args.dt_ps)
+            solv.append((name, t, msd, ref.get(key)))
+    if solv:
+        print(f"\n=== solvents (EC/DMC) | same windows ===")
+        Ds_s, t_end_s, t_start_s = scan_table(solv, end_fracs, args.start_frac, solv[0][1][-1] * 1e-3)
+        out_s = str(Path(args.out).with_name(Path(args.out).stem + "_solvent" + Path(args.out).suffix))
+        scan_plot(solv, Ds_s, t_end_s, t_start_s, out_s)
 
 
 if __name__ == "__main__":

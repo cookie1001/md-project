@@ -1,0 +1,20 @@
+LAMMPS (4 Jul 2026 - Development - 4e5eb25)
+OMP_NUM_THREADS environment is not set. Defaulting to 1 thread.
+  using 1 OpenMP thread(s) per MPI task
+# -----------------------------------------------------------------
+# Setup & Styles
+# -----------------------------------------------------------------
+units real                         # kcal/mol, Angstrom, fs - standard for organic/OPLS systems
+boundary p p p                     # periodic boundary conditions in all 3 directions
+newton on
+
+atom_style full                    # supports molecular topology + partial charges (needed for OPLS)
+bond_style harmonic                # U_bond = k(r-r0)^2
+angle_style harmonic               # U_angle = k(theta-theta0)^2
+dihedral_style opls                # OPLS-style Fourier dihedral potential
+
+# adapt the pair_style command as needed
+pair_style hybrid/overlay lj/cut/coul/long 12.0 coul/tt 4 12.0
+ERROR: Unrecognized pair style 'coul/tt' is part of the DRUDE package which is not enabled in this LAMMPS binary.
+For more information see https://docs.lammps.org/err0010 (src/force.cpp:279)
+Last input line: pair_style hybrid/overlay lj/cut/coul/long 12.0 coul/tt 4 12.0

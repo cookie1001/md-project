@@ -1,0 +1,47 @@
+# dmc.ff -- dimethyl carbonate on the ethylene/propylene carbonate parameters
+# of fftool's examples/oplsaa.ff.  Every bonded record below is copied from
+# that file unchanged; the only new entry is C4C, the methyl carbon of an
+# open-chain carbonate.
+#
+# units: kJ/mol, A, deg
+# bond and angle force constants are in the form k/2 (x - x0)^2
+# use cons for constrained bonds and angles
+# improper dihedrals are relative to the third atom in the list
+#
+# Charges: the carbonate core (COC +0.860, OCC -0.500, OSC -0.450) is taken
+# straight from the EC/PC block.  Neutrality then fixes each O-CH3 group at
+# +0.270 -- exactly the group charge the ring CH2 carries in EC (C2C +0.210
+# plus 2 x HCC +0.030) -- giving C4C = +0.180 alongside HCC = +0.030.
+
+ATOMS
+# type  m/u        q/e     pot   pars
+OCD   O_2  15.999  -0.500  lj    2.96   0.87864
+COD   C_2  12.011   0.860  lj    3.75   0.43932
+OSD   OS   15.999  -0.450  lj    3.00   0.71128
+C4C   CT   12.011   0.180  lj    3.50   0.27614
+HCD   HC    1.008   0.030  lj    2.42   0.06276
+
+BONDS
+# i    j    pot   re/A    kr/kJmol-1
+C_2  O_2  harm  1.229  4769.8
+C_2  OS   harm  1.370  1790.8
+CT   OS   harm  1.410  2677.8
+CT   HC   cons  1.090  2845.12
+
+ANGLES
+# i    j    k    pot   th/deg  ka/kjmol-1
+O_2  C_2  OS   harm  125.6   694.5
+OS   C_2  OS   harm  108.8   694.5
+CT   OS   C_2  harm  116.9   694.5
+HC   CT   OS   harm  109.5   292.9
+HC   CT   HC   harm  107.8   276.144
+
+DIHEDRALS
+# i    j    k    l    pot    v1      v2       v3      v4
+CT   OS   C_2  O_2  opls   0.0000  20.9200  0.0000  0.0000
+CT   OS   C_2  OS   opls   0.0000  20.9200  0.0000  0.0000
+HC   CT   OS   C_2  opls   0.0000   0.0000  0.8284  0.0000
+
+IMPROPER
+# improper C carbonyl
+OS   OS   C_2  O_2  opls   0.0000  87.8640  0.0000  0.0000

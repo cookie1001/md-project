@@ -18,9 +18,16 @@ md_common.py, so both scripts compute MSD identically.
 
 Usage:
     python msd_loglog.py dump.lammpstrj --data data.lammps \
-        --cation-sel "type Li" --anion-sel "type P"
+        --cation-sel "type Li" --anion-sel "type P" \
+        --ec-sel "type 6" --dmc-sel "type 4"
+
+--ec-sel/--dmc-sel (optional) select one atom unique to each EC/DMC molecule
+(same convention as baseline.py). If given, a SECOND figure with the same
+log-log MSD / local-slope panels for EC and DMC is written to
+<out stem>_solvent.png; the ion figure is unchanged.
 """
 import argparse
+from pathlib import Path
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -85,28 +92,12 @@ def report_particle_spread(D_i, label):
           "similar magnitude implicates ion count, not the seed itself")
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Log-log MSD slope diagnostics + per-particle D spread.")
-    ap.add_argument("dump", help="LAMMPS dump/trajectory file")
-    ap.add_argument("--data", required=True, help="LAMMPS data file")
-    ap.add_argument("--cation-sel", required=True, help='MDAnalysis selection for the cation, e.g. "type Li"')
-    ap.add_argument("--anion-sel", required=True, help='MDAnalysis selection for one representative anion atom')
-    ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps")
-    ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
-    ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
-    ap.add_argument("--fit-start-frac", type=float, default=0.2, help="fit window used in baseline.py, shown here for comparison")
-    ap.add_argument("--fit-end-frac", type=float, default=0.8)
-    ap.add_argument("--n-slope-points", type=int, default=60, help="window size (frames) for the local log-log slope fit")
-    ap.add_argument("--out", default="msd_loglog.png")
-    args = ap.parse_args()
-
-    u, cations, anions = load_trajectory(
-        args.dump, args.data, args.cation_sel, args.anion_sel,
-        dedupe=args.dedupe, start_step=args.start_step,
-    )
-
-    fig, axes = plt.subplots(2, 2, figsize=(10, 7))
-    for col, (label, group) in enumerate([("cation", cations), ("anion", anions)]):
+def loglog_figure(groups, args, out):
+    """One column per (label, AtomGroup): log-log MSD with reference slopes and
+    the fit window on top, local slope below. Prints the window summary and the
+    per-particle D spread for each group."""
+    fig, axes = plt.subplots(2, len(groups), figsize=(5 * len(groups), 7), squeeze=False)
+    for col, (label, group) in enumerate(groups):
         t, msd, msd_by_particle = compute_msd(group, args.dt_ps)
         D = fit_D(t, msd, args.fit_start_frac, args.fit_end_frac)
 
@@ -136,13 +127,50 @@ def main():
 
         summarize_window(t, t_mid, slopes, args.fit_start_frac, args.fit_end_frac)
 
-        # per-particle D spread -- how much noise comes from having few ions
+        # per-particle D spread -- how much noise comes from having few particles
         D_i = per_particle_D(t, msd_by_particle, args.fit_start_frac, args.fit_end_frac)
         report_particle_spread(D_i, label)
 
-    plt.tight_layout()
-    plt.savefig(args.out, dpi=140)
-    print(f"\nPlot saved to {args.out}")
+    fig.tight_layout()
+    fig.savefig(out, dpi=140)
+    plt.close(fig)
+    print(f"\nPlot saved to {out}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Log-log MSD slope diagnostics + per-particle D spread.")
+    ap.add_argument("dump", help="LAMMPS dump/trajectory file")
+    ap.add_argument("--data", required=True, help="LAMMPS data file")
+    ap.add_argument("--cation-sel", required=True, help='MDAnalysis selection for the cation, e.g. "type Li"')
+    ap.add_argument("--anion-sel", required=True, help='MDAnalysis selection for one representative anion atom')
+    ap.add_argument("--ec-sel", default=None, help='optional: one atom unique to each EC molecule, e.g. "type 6" (adds the EC panel in the solvent figure)')
+    ap.add_argument("--dmc-sel", default=None, help='optional: one atom unique to each DMC molecule, e.g. "type 4" (adds the DMC panel in the solvent figure)')
+    ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps")
+    ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
+    ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
+    ap.add_argument("--fit-start-frac", type=float, default=0.2, help="fit window used in baseline.py, shown here for comparison")
+    ap.add_argument("--fit-end-frac", type=float, default=0.8)
+    ap.add_argument("--n-slope-points", type=int, default=60, help="window size (frames) for the local log-log slope fit")
+    ap.add_argument("--out", default="msd_loglog.png")
+    args = ap.parse_args()
+
+    u, cations, anions = load_trajectory(
+        args.dump, args.data, args.cation_sel, args.anion_sel,
+        dedupe=args.dedupe, start_step=args.start_step,
+    )
+
+    loglog_figure([("cation", cations), ("anion", anions)], args, args.out)
+
+    if args.ec_sel or args.dmc_sel:
+        solvents = []
+        for label, sel in (("EC", args.ec_sel), ("DMC", args.dmc_sel)):
+            if sel:
+                g = u.select_atoms(sel)
+                if len(g) == 0:
+                    raise SystemExit(f"--{label.lower()}-sel matched no atoms")
+                solvents.append((label, g))
+        out_s = str(Path(args.out).with_name(Path(args.out).stem + "_solvent" + Path(args.out).suffix))
+        loglog_figure(solvents, args, out_s)
 
 
 if __name__ == "__main__":
