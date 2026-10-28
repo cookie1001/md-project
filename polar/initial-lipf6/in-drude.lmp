@@ -9,15 +9,14 @@ read_data data-p.lmp
 # read pair interactions involving Drude particles
 # Thole damping recommended if more than 1 Drude per molecule
 include pair-drude.lmp
-include pair-tt.lmp
 
 # convenient atom groups (for shake, thermostats...)
 group ATOMS type 1 2 3 4 5 6 7 8 9 10 11 12 13
-group CORES type 1 2 3 4 6 7 8 9 13
-group DRUDES type 14 15 16 17 18 19 20 21 22
+group CORES type 1 2 3 4 6 7 8 9 11 12 13
+group DRUDES type 14 15 16 17 18 19 20 21 22 23 24
 
 # identify each atom type: [C]ore, [D]rude, [N]on-polarizable
-fix DRUDE all drude C C C C N C C C C N N N C D D D D D D D D D
+fix DRUDE all drude C C C C N C C C C N C C C D D D D D D D D D D D
 
 # store velocity information of ghost atoms
 comm_modify vel yes
@@ -36,7 +35,7 @@ fix ICECUBE all momentum 1000 linear 1 1 1
 thermo_style custom step [...] f_TSTAT[1] f_TSTAT[2] f_TSTAT[3]
 
 # write Drude particles to dump file
-dump_modify ... element ...  Dp Dp Dp Dp Dp Dp Dp Dp Dp
+dump_modify ... element ...  Dp Dp Dp Dp Dp Dp Dp Dp Dp Dp Dp
 
 # ATTENTION!
 #  * read_data may need 'extra/special/per/atom' keyword, LAMMPS will exit with a message

@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --job-name=pf6
+#SBATCH --job-name=fsi-sigma
 #SBATCH --partition=icelake
 #SBATCH --nodes=1
 #SBATCH --ntasks=6
 #SBATCH --cpus-per-task=8
-#SBATCH --time=018:00:00
+#SBATCH --time=024:00:00
 #SBATCH --mem=16G
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=a1944734@adelaide.edu.au

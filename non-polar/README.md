@@ -52,6 +52,7 @@ fix TSTAT all nvt temp ${TK} ${TK} 200
 
 
 ## Analysis
+skip first 1ns of prodcution entirely. 
 
 MSD window used is ...
 
