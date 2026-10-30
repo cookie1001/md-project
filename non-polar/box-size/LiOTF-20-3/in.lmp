@@ -1,0 +1,62 @@
+# created by fftool
+
+
+units real                          # kcal/mol, Angstrom, fs - standard for organic/OPLS systems
+boundary p p p                      # periodic boundary conditions in all 3 directions
+newton on
+
+atom_style full                     # supports molecular topology + partial charges (needed for OPLS)
+bond_style harmonic                 # U_bond = k(r-r0)^2
+angle_style harmonic                # U_angle = k(theta-theta0)^2
+dihedral_style opls                 # OPLS-style Fourier dihedral potential
+
+special_bonds lj/coul 0.0 0.0 0.5   # 1-2, 1-3 excluded; 1-4 pairs scaled by 0.5 (standard OPLS-AA)
+
+pair_style lj/cut/coul/long 10.0 10.0           # LJ + real-space Coulomb, 10A cutoff; long-range via kspace
+pair_modify mix geometric tail yes             # geometric combining rule (OPLS convention) + tail correction
+read_data data.nvt_start.lmp                          # topology, coordinates, charges, box from fftool
+# read_restart restart1.lmp
+
+kspace_style pppm 1.0e-4            # particle-particle particle-mesh for long-range electrostatics, O(NlogN)
+
+pair_coeff    1    1     0.105000     3.750000  # COC COC
+pair_coeff    2    2     0.210000     2.960000  # OCC OCC
+pair_coeff    3    3     0.170000     3.000000  # OSC OSC
+pair_coeff    4    4     0.065999     3.500000  # C4C C4C
+pair_coeff    5    5     0.015000     2.420000  # HCC HCC
+pair_coeff    6    6     0.065999     3.500000  # C2C C2C
+pair_coeff    7    7     0.065999     3.500000  # CBT CBT (triflate carbon)
+pair_coeff    8    8     0.061042     3.118000  # F1 F1 (triflate fluorine)
+pair_coeff    9    9     0.250000     3.550000  # SBT SBT (triflate sulfur)
+pair_coeff   10   10     0.200134     3.150000  # OTF OTF (triflate oxygen)
+pair_coeff   11   11     0.018279     2.126000  # Li Li
+
+
+fix SHAKE all shake 0.0001 20 0 b 4 # constrain bond type 4 (X-H) rigid 
+
+neighbor 2.0 bin                    # 2A skin distance for neighbor list, binned search
+# neigh_modify delay 0 every 1 check yes
+
+timestep 2.0                        
+
+variable TK equal 298.15            # 25C target temperature - matches LiPF6 runs
+variable PBAR equal 1.0             # 1 atm target pressure
+
+velocity all create ${TK} 3     # seed 3
+
+fix TSTAT all nvt temp ${TK} ${TK} 200
+
+thermo 1000                         # print thermo output every 1000 steps
+thermo_style custom step cpu etotal ke pe evdwl ecoul elong temp press vol density
+
+dump TRAJ all custom 5000 dump.lammpstrj id mol type element q xu yu zu
+                                     # unwrapped coords + charge, every 5000 steps (10 ps at dt=2fs) - for MSD/diffusion analysis
+dump_modify TRAJ element COC OCC OSC C4C HCC C2C CBT F1 SBT OTF Li
+
+restart 250000 restart1.lmp restart2.lmp
+                                     # write alternating restart files every 250,000 steps (0.5 ns at dt=2fs)
+
+# --- NVT production (50 ns) ---
+run 50000000                        # 100 ns production run for analysis (dt = 2fs)
+
+write_data data.prod.lmp            # final structure/topology snapshot after production
