@@ -4,18 +4,18 @@ msd_endscan.py -- sensitivity of D(cation) and D(anion) to where the MSD fit
 window ENDS, with the fit start held constant.
 
 Computes the MSD once (same machinery as baseline.py, via md_common.py),
-then refits MSD = 6*D*t over [start_frac, end_frac] for a series of
-end_frac values. If D has plateaued, the fit window is in the diffusive
+then refits MSD = 6*D*t from --start-lag (absolute, ns) to a series of
+end-lag fractions. If D has plateaued, the fit window is in the diffusive
 regime; if it keeps drifting, it isn't (or the long-lag tail is just noise).
 
-Fractions are fractions of the full MSD curve, exactly as in fit_D /
-baseline.py's --fit-start-frac / --fit-end-frac, so a row here with
-end_frac = 0.8 reproduces baseline.py's default fit.
+End fractions are fractions of the full MSD curve, exactly as --end-lag-frac
+in baseline.py, so a row here with the same start lag and end fraction
+reproduces baseline.py's fit.
 
 Usage:
     python msd_endscan.py dump.lammpstrj --data data.lammps --salt pf6 \
         --cation-sel "type Li" --anion-sel "type P" --dt-ps 2.0 \
-        --start-frac 0.2 --end-fracs 0.3 0.4 0.5 0.6 0.7 0.8 0.9 \
+        --start-lag 2 --end-lag-fracs 0.3 0.4 0.5 0.6 0.7 0.8 0.9 \
         --ec-sel "type 6" --dmc-sel "type 4"
 
 --ec-sel/--dmc-sel (optional) add EC and DMC: a second table plus a separate
@@ -32,19 +32,18 @@ import matplotlib.pyplot as plt
 from md_common import load_trajectory, compute_msd, fit_D, report
 
 
-def scan_table(species, end_fracs, start_frac, t_total_ns):
+def scan_table(species, end_fracs, start_lag_ns, t_total_ns):
     """species: list of (name, t, msd, ref_D or None). Prints one table (D and
     err% per species) and the spread across windows; returns {name: D array}."""
-    t_start_ns = start_frac * t_total_ns
     t_end_ns = end_fracs * t_total_ns
-    Ds = {n: np.array([fit_D(t, msd, start_frac, ef) for ef in end_fracs]) for n, t, msd, _ in species}
+    Ds = {n: np.array([fit_D(t, msd, start_lag_ns, ef) for ef in end_fracs]) for n, t, msd, _ in species}
 
     head = f"{'end_frac':>8s} {'end/ns':>8s} {'win/ns':>7s}"
     for n, *_ in species:
         head += f" {'D(' + n + ') m2/s':>16s} {'err%':>8s}"
     print(head)
     for k, (ef, te) in enumerate(zip(end_fracs, t_end_ns)):
-        row = f"{ef:8.3f} {te:8.2f} {te - t_start_ns:7.2f}"
+        row = f"{ef:8.3f} {te:8.2f} {te - start_lag_ns:7.2f}"
         for n, _, _, ref in species:
             d = Ds[n][k]
             e = f"{100 * (d - ref) / ref:+8.2f}" if ref else f"{'--':>8s}"
@@ -58,7 +57,7 @@ def scan_table(species, end_fracs, start_frac, t_total_ns):
     for n, _, _, ref in species:
         if ref:
             report(f"ref {n}", ref, None, " m2/s")
-    return Ds, t_end_ns, t_start_ns
+    return Ds, t_end_ns, start_lag_ns
 
 
 def scan_plot(species, Ds, t_end_ns, t_start_ns, out):
@@ -67,7 +66,7 @@ def scan_plot(species, Ds, t_end_ns, t_start_ns, out):
         line, = ax.plot(t_end_ns, Ds[n], "o-", label=n)
         if ref:
             ax.axhline(ref, color=line.get_color(), ls="--", lw=0.8, label=f"{n} ref")
-    ax.set_xlabel(f"fit window end / ns (start fixed at {t_start_ns:.2f} ns)")
+    ax.set_xlabel(f"fit window end / ns (start lag fixed at {t_start_ns:.2f} ns)")
     ax.set_ylabel("D / m$^2$ s$^{-1}$")
     ax.legend(fontsize=7); fig.tight_layout()
     fig.savefig(out, dpi=140)
@@ -76,7 +75,7 @@ def scan_plot(species, Ds, t_end_ns, t_start_ns, out):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="D(cation)/D(anion)[/D(EC)/D(DMC)] vs MSD fit-window end fraction (fixed start).")
+    ap = argparse.ArgumentParser(description="D(cation)/D(anion)[/D(EC)/D(DMC)] vs MSD fit-window end fraction (fixed start lag).")
     ap.add_argument("dump", help="LAMMPS dump/trajectory file")
     ap.add_argument("--data", required=True, help="LAMMPS data file (topology: types, masses, molecule ids)")
     ap.add_argument("--salt", required=True, choices=["otf", "fsi", "pf6"])
@@ -87,9 +86,9 @@ def main():
     ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps (2.0 for dump every 1000 steps at 2 fs)")
     ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
     ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
-    ap.add_argument("--start-frac", type=float, default=0.2, help="constant fit start, fraction of the MSD curve")
-    ap.add_argument("--end-fracs", type=float, nargs="+", default=None,
-                    help="fit end fractions to scan (default: start+0.1 ... 0.95 in steps of 0.05)")
+    ap.add_argument("--start-lag", type=float, default=2.0, help="constant fit start as an absolute lag time in ns (default 2.0)")
+    ap.add_argument("--end-lag-fracs", type=float, nargs="+", default=None,
+                    help="fit end fractions (of the MSD curve length) to scan (default: 0.2 ... 0.95 in steps of 0.05)")
     ap.add_argument("--ref", default=str(Path(__file__).with_name("reference_data.json")))
     ap.add_argument("--out", default="msd_endscan.png")
     args = ap.parse_args()
@@ -103,20 +102,24 @@ def main():
     t_an, msd_an, _ = compute_msd(anions, args.dt_ps)
     t_total_ns = t_cat[-1] * 1e-3
 
-    if args.end_fracs is None:
-        end_fracs = np.arange(args.start_frac + 0.1, 0.951, 0.05)
+    if args.end_lag_fracs is None:
+        end_fracs = np.arange(0.2, 0.951, 0.05)
     else:
-        end_fracs = np.array(sorted(args.end_fracs))
-    end_fracs = end_fracs[end_fracs > args.start_frac + 0.02]
+        end_fracs = np.array(sorted(args.end_lag_fracs))
+    # keep only end fractions that leave a usable window (>= 10 points) after the start lag
+    n = len(t_cat)
+    n0 = int(np.searchsorted(t_cat, args.start_lag * 1e3 - 1e-6))
+    end_fracs = end_fracs[(end_fracs * n).astype(int) - n0 >= 10]
     if len(end_fracs) == 0:
-        raise SystemExit("No end fractions larger than --start-frac.")
+        raise SystemExit(f"No end fraction leaves a usable window after --start-lag {args.start_lag:g} ns "
+                         f"(MSD length {t_total_ns:.2f} ns).")
 
     ref = json.load(open(args.ref))[args.salt]
     ions = [("cation", t_cat, msd_cat, ref.get("D_cation_m2s")),
             ("anion", t_an, msd_an, ref.get("D_anion_m2s"))]
 
-    print(f"\n=== {args.dump} | salt={args.salt.upper()} | MSD length {t_total_ns:.2f} ns | fit start {args.start_frac:g} ({t_total_ns * args.start_frac:.2f} ns) ===")
-    Ds, t_end_ns, t_start_ns = scan_table(ions, end_fracs, args.start_frac, t_total_ns)
+    print(f"\n=== {args.dump} | salt={args.salt.upper()} | MSD length {t_total_ns:.2f} ns | fit start lag {args.start_lag:g} ns ===")
+    Ds, t_end_ns, t_start_ns = scan_table(ions, end_fracs, args.start_lag, t_total_ns)
     scan_plot(ions, Ds, t_end_ns, t_start_ns, args.out)
 
     # EC / DMC: separate table and figure (<out stem>_solvent<suffix>). Reference
@@ -131,7 +134,7 @@ def main():
             solv.append((name, t, msd, ref.get(key)))
     if solv:
         print(f"\n=== solvents (EC/DMC) | same windows ===")
-        Ds_s, t_end_s, t_start_s = scan_table(solv, end_fracs, args.start_frac, solv[0][1][-1] * 1e-3)
+        Ds_s, t_end_s, t_start_s = scan_table(solv, end_fracs, args.start_lag, solv[0][1][-1] * 1e-3)
         out_s = str(Path(args.out).with_name(Path(args.out).stem + "_solvent" + Path(args.out).suffix))
         scan_plot(solv, Ds_s, t_end_s, t_start_s, out_s)
 

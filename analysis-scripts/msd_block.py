@@ -12,21 +12,22 @@ Each block gets its own time-origin-averaged MSD and its own D fit. The
 reported D is the mean over blocks, with a Student-t confidence interval:
     D = mean(D_b) +/- t_{(1+conf)/2, n-1} * std(D_b, ddof=1) / sqrt(n)
 
-NOTE: a block of N frames only has lags up to N*dt, so the fit window shrinks
-with the block. By default the fit window is the same FRACTION of each block
-as baseline.py uses (--fit-start-frac / --fit-end-frac); use --lag-time
-LO HI (in ns) to fix an absolute lag window instead. Check the printed log-log slope
-(should be ~1 in the diffusive regime) and keep blocks long compared with the
-slowest relaxation. Blocks are treated as independent, which is only
-approximately true, so the CI is a lower bound on the real uncertainty.
+NOTE: a block of N frames only has lags up to N*dt, so the fit window lives
+inside the block. It runs from --start-lag (absolute, ns) to --end-lag-frac
+(a fraction of the BLOCK length). Check the printed log-log slope (should be
+~1 in the diffusive regime) and keep blocks long compared with the slowest
+relaxation. Blocks are treated as independent, which is only approximately
+true, so the CI is a lower bound on the real uncertainty.
 
-For comparison, the full-run D is printed twice: with baseline.py's fractional
-window, and over the same absolute lag window the blocks used.
+For comparison, the full-run D is printed twice: with the same settings
+applied to the full run (end fraction of the full run length), and over the
+same absolute lag window the blocks used.
 
 Usage:
     python blockavg_msd.py dump.lammpstrj --data data.lammps --salt pf6 \
         --cation-sel "type 9" --anion-sel "type 7" \
-        --ec-sel "type 6" --dmc-sel "type 4" [--nblocks 5] [--start-step N]
+        --ec-sel "type 6" --dmc-sel "type 4" [--nblocks 5] [--start-step N] \
+        [--start-lag 2] [--end-lag-frac 0.4]
 
 --salt is optional; if given (and reference_data.json is present) the
 reference D values are shown. Add --yeh-hummer to also report the
@@ -46,7 +47,7 @@ from scipy import stats
 import MDAnalysis as mda
 from MDAnalysis.coordinates.memory import MemoryReader
 
-from md_common import load_trajectory, compute_msd, fit_D, report
+from md_common import load_trajectory, compute_msd, fit_D, report, window_indices, add_window_args
 
 KB = 1.380649e-23        # J/K
 XI_CUBIC = 2.837297      # Yeh-Hummer constant, cubic periodic box
@@ -70,7 +71,7 @@ def block_msd(u, group, start, stop, dt_ps):
 
 
 def fit_window(t, msd, n0, n1):
-    """D (m^2/s) from md_common.fit_D over lag indices [n0, n1) (fractions 0-1 of the slice)."""
+    """D (m^2/s) from md_common.fit_D over lag indices [n0, n1) (the slice is fitted whole)."""
     return fit_D(t[n0:n1], msd[n0:n1], 0.0, 1.0)
 
 
@@ -94,11 +95,7 @@ def main():
     ap.add_argument("--dt-ps", type=float, default=1.0)
     ap.add_argument("--start-step", type=int, default=0)
     ap.add_argument("--dedupe", action="store_true")
-    ap.add_argument("--fit-start-frac", type=float, default=0.2)
-    ap.add_argument("--fit-end-frac", type=float, default=0.8)
-    ap.add_argument("--lag-time", type=float, nargs=2, metavar=("LO", "HI"), default=None,
-                    help="absolute lag window (ns) for the block fits, overriding the fractions; "
-                         "HI is capped at the block length")
+    add_window_args(ap)
     ap.add_argument("--yeh-hummer", action="store_true",
                     help="also report Yeh-Hummer finite-size-corrected D (+YH); needs --salt with "
                          "'viscosity_Pas' (and optionally 'target_T_K') in reference_data.json")
@@ -135,20 +132,12 @@ def main():
     print(f"{n_frames} frames, {args.nblocks} blocks of {nb} frames = {nb*dt/1000:.3f} ns each"
           + (f" ({dropped} trailing frames dropped)" if dropped else ""))
 
-    # fit window (indices into a block's lag axis)
-    if args.lag_time:
-        lo, hi = args.lag_time
-        if hi * 1000.0 > nb * dt:
-            print(f"WARNING: --lag-time HI = {hi} ns exceeds the block length "
-                  f"({nb*dt/1000:.3f} ns); capping at the block length.")
-        n0, n1 = int(round(lo * 1000.0 / dt)), min(int(round(hi * 1000.0 / dt)), nb)
-    else:
-        n0, n1 = int(args.fit_start_frac * nb), int(args.fit_end_frac * nb)
-    if n1 - n0 < 5:
-        raise SystemExit(f"Fit window has only {n1 - n0} points; widen it or use longer blocks.")
+    # fit window (indices into a block's lag axis): absolute start lag, end as a fraction of the block
+    t_blk = np.arange(nb) * dt
+    n0, n1 = window_indices(t_blk, args.start_lag, args.end_lag_frac)
     win_lo_ps, win_hi_ps = n0 * dt, n1 * dt
     print(f"Block fit window: {win_lo_ps/1000:.3f}-{win_hi_ps/1000:.3f} ns "
-          f"({'absolute' if args.lag_time else 'fractional'})")
+          f"(start lag {args.start_lag:g} ns, end = {args.end_lag_frac:g} x block length)")
 
     # Yeh-Hummer shift (constant for every species)
     u.trajectory[0]
@@ -164,7 +153,6 @@ def main():
             dD = yeh_hummer_shift(T_K, eta, L_A * 1e-10)
 
     tcrit = stats.t.ppf(0.5 + args.conf / 2.0, args.nblocks - 1)
-    t_blk = np.arange(nb) * dt
 
     results = {}
     for name, grp in groups.items():
@@ -184,7 +172,7 @@ def main():
 
         # full-run MSD for comparison
         t_full, msd_full, _ = compute_msd(grp, dt)
-        D_full_frac = fit_D(t_full, msd_full, args.fit_start_frac, args.fit_end_frac)
+        D_full_frac = fit_D(t_full, msd_full, args.start_lag, args.end_lag_frac)
         D_full_same = fit_window(t_full, msd_full, n0, n1)
 
         results[name] = dict(D_b=D_b, mean=mean_D, half=half, msd_blocks=msd_blocks,
@@ -199,7 +187,7 @@ def main():
               f"block SD {D_b.std(ddof=1):.2e}")
         if dD is not None:
             report(f"D({name}) +YH", mean_D + dD, ref_val, " m2/s")
-        print(f"{'':>12s}  full run, baseline window : {D_full_frac:.4e} m2/s")
+        print(f"{'':>12s}  full run, same settings   : {D_full_frac:.4e} m2/s")
         print(f"{'':>12s}  full run, block window    : {D_full_same:.4e} m2/s")
         flag = "" if 0.9 <= slope <= 1.1 else "   <-- not clearly diffusive, check the window"
         print(f"{'':>12s}  log-log MSD slope in window: {slope:.2f}{flag}")
@@ -246,4 +234,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()  
