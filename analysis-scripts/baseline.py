@@ -38,6 +38,13 @@ system's x_EC) when reference_data.json has D_ec_m2s / D_dmc_m2s for the salt
 Requires atom_style full (per-atom molecule IDs) in the LAMMPS data file
 for `byres` to resolve correctly -- true for fftool-generated systems.
 
+EC fraction in the Li+ shell: f_EC = CN(EC)/(CN(EC)+CN(DMC)) is printed for both the
+specific-atom and whole-molecule runs, with the bulk fraction x_EC (from the numbers of EC
+and DMC molecules), the enrichment f_EC/x_EC, and -- when reference_data.json has
+coordination_ec and coordination_dmc -- the experiment-derived fraction. This ratio is less
+sensitive to cutoff and concentration than the absolute CNs. Every CN line also states the
+cutoff it was computed with.
+
 Whole-molecule comparison (extra section): solvation_analysis is run a SECOND time with
 every atom of each coordinating molecule (byres on --ec-sel/--dmc-sel/--anion-sel) in the
 solvent group instead of just the specific coordinating atoms. Cutoffs, CNs and Li-X g(r)
@@ -231,6 +238,23 @@ def main():
     )
     solute.run()
 
+    # EC fraction in the shell (robust solvation target) -- bulk fraction from molecule counts
+    x_ec_bulk = len(ec_atoms) / (len(ec_atoms) + len(dmc_atoms))
+    ref_ec, ref_dmc = ref.get("coordination_ec"), ref.get("coordination_dmc")
+    ref_frac = ref_ec / (ref_ec + ref_dmc) if ref_ec and ref_dmc else None
+
+    def report_ec_fraction(tag, cn, radii):
+        tot = cn["EC"] + cn["DMC"]
+        if tot <= 0:
+            print(f"EC fraction in shell [{tag}]: no EC/DMC in the shell")
+            return
+        f = cn["EC"] / tot
+        print(f"EC fraction in shell [{tag}] = EC/(EC+DMC); cutoffs EC {radii['EC']:.2f} A, "
+              f"DMC {radii['DMC']:.2f} A; bulk x_EC = {x_ec_bulk:.3f}, enrichment {f / x_ec_bulk:.2f}x")
+        report("f_EC(shell)", f, ref_frac, "")
+        if ref_frac is not None:
+            print(f"{'':>12s}  abs diff vs exp-derived: {f - ref_frac:+.3f} (suggested tolerance +/-0.05)")
+
     print("\n=== Li+ first solvation shell (solvation_analysis) ===")
     coord = solute.coordination.coordination_numbers
     total_N = sum(coord.values())
@@ -239,8 +263,9 @@ def main():
     # O per molecule, so atoms == molecules).
     for name, n in coord.items():
         print(f"{name:>8s}: cutoff {solute.radii[name]:.2f} A ({site[name]})")
-        report(f"CN({name})", n, ref.get(f"coordination_{name.lower()}"), "")
+        report(f"CN({name})@{solute.radii[name]:.2f}A", n, ref.get(f"coordination_{name.lower()}"), "")
     print(f"{'total':>8s}: N = {total_N:.3f}")
+    report_ec_fraction("specific atoms", coord, solute.radii)
 
     # g(r): plotted straight from the RDF solvation_analysis used to find the
     # cutoff, so the dashed line is the trough of exactly this curve.
@@ -280,6 +305,7 @@ def main():
         print(f"{name:>8s} {solute.radii[name]:12.2f} {solute_mol.radii[name]:11.2f} "
               f"{coord[name]:9.3f} {coord_mol[name]:8.3f}")
     print(f"{'total':>8s} {'':>12s} {'':>11s} {total_N:9.3f} {sum(coord_mol.values()):8.3f}")
+    report_ec_fraction("whole molecule", coord_mol, solute_mol.radii)
 
     names = list(solute.solvents)
     fig, axes = plt.subplots(1, len(names), figsize=(4.6 * len(names), 3.6), squeeze=False)
