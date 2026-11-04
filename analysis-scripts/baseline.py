@@ -10,7 +10,12 @@ md_common.py, so both scripts compute MSD identically.
 Usage:
     python baseline.py dump.lammpstrj --data data.lammps --salt pf6 \
         --cation-sel "type 9" --anion-sel "type 7" --anion-coord-sel "type 8" \
-        --ec-sel "type 6" --dmc-sel "type 4" --o-sel "type 2"
+        --ec-sel "type 6" --dmc-sel "type 4" --o-sel "type 2" [--drift] \
+        [--start-lag 2] [--end-lag-frac 0.4]
+
+Fit window for D: --start-lag is an ABSOLUTE lag time in ns (clears the
+ballistic/caged regime), --end-lag-frac is a FRACTION of the MSD curve length
+(the long-lag tail is noisy). Defaults: 2 ns and 0.4.
 
 --cation-sel/--anion-sel select a single representative atom per ion, used
 for MSD (translational diffusion doesn't care which atom you track).
@@ -33,17 +38,76 @@ system's x_EC) when reference_data.json has D_ec_m2s / D_dmc_m2s for the salt
 Requires atom_style full (per-atom molecule IDs) in the LAMMPS data file
 for `byres` to resolve correctly -- true for fftool-generated systems.
 
+EC fraction in the Li+ shell: f_EC = CN(EC)/(CN(EC)+CN(DMC)) is printed for both the
+specific-atom and whole-molecule runs, with the bulk fraction x_EC (from the numbers of EC
+and DMC molecules), the enrichment f_EC/x_EC, and -- when reference_data.json has
+coordination_ec and coordination_dmc -- the experiment-derived fraction. This ratio is less
+sensitive to cutoff and concentration than the absolute CNs. Every CN line also states the
+cutoff it was computed with.
+
+Whole-molecule comparison (extra section): solvation_analysis is run a SECOND time with
+every atom of each coordinating molecule (byres on --ec-sel/--dmc-sel/--anion-sel) in the
+solvent group instead of just the specific coordinating atoms. Cutoffs, CNs and Li-X g(r)
+are printed/plotted side by side with the specific-atom run. If the two agree, the chosen
+atom captures the shell; if the whole-molecule RDF peaks earlier/higher or gives a larger
+CN, other atoms of the molecule contribute to Li+ contacts. Note the whole-molecule RDF is
+atom-atom (Li to every atom of the molecule), not a centre-of-mass RDF.
+
+Finite-size correction (Yeh-Hummer[2]): every D is reported twice, as computed
+from the periodic box ("D(x)") and with the hydrodynamic finite-size correction
+("D(x) +YH"):
+    D_inf = D_PBC + kB*T*xi / (6*pi*eta*L),   xi = 2.837297 (cubic lattice)
+with L the (NVT) box length. The shift is the same for every species. T is
+"target_T_K" and eta is "viscosity_Pas" (Pa s), both from reference_data.json
+for the salt. Without a viscosity only the uncorrected values are printed.
+
+--drift removes the centre-of-mass drift of the whole system (mass-weighted)
+from every frame before the MSDs are computed, so the diffusion coefficients
+are not contaminated by net translation of the box contents. It assumes the
+trajectory coordinates are unwrapped, as the MSD itself already requires. It
+applies to the MSD/D values only; densities, RDFs and solvation analysis use
+the untouched coordinates.
+
 [1] Cohen et al. (2023), SolvationAnalysis, JOSS 8(84), 5183.
     https://doi.org/10.21105/joss.05183
+[2] Yeh & Hummer (2004), J. Phys. Chem. B 108, 15873.
+    https://doi.org/10.1021/jp0477147
 """
 import argparse, json
 from pathlib import Path
+import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from solvation_analysis import Solute
 
-from md_common import load_trajectory, compute_msd, fit_D, density_gcm3, report
+from md_common import (load_trajectory, compute_msd, fit_D, density_gcm3, report,
+                       window_indices, add_window_args)
+
+KB = 1.380649e-23        # J/K
+XI_CUBIC = 2.837297      # Yeh-Hummer constant, cubic periodic box
+
+
+def yeh_hummer_shift(T, eta_Pas, L_m):
+    """Additive finite-size correction to D (m^2/s): kB*T*xi / (6*pi*eta*L)."""
+    return KB * T * XI_CUBIC / (6.0 * np.pi * eta_Pas * L_m)
+
+
+class COMDriftRemover:
+    """MDAnalysis on-the-fly transformation: shift each frame so the (mass-weighted)
+    COM of `ag` sits at the origin. A rigid translation leaves all relative
+    positions, and hence MSDs minus the net drift, unchanged. Stateless, so it
+    is safe under random access or repeated iteration; `active` lets it be
+    switched off so later analyses see untouched coordinates."""
+
+    def __init__(self, ag):
+        self.ag = ag
+        self.active = False
+
+    def __call__(self, ts):
+        if self.active:
+            ts.positions = ts.positions - self.ag.center_of_mass()
+        return ts
 
 
 def main():
@@ -64,17 +128,24 @@ def main():
     ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps")
     ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
     ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
-    ap.add_argument("--fit-start-frac", type=float, default=0.2)
-    ap.add_argument("--fit-end-frac", type=float, default=0.8)
+    add_window_args(ap)
+    ap.add_argument("--drift", action="store_true",
+                    help="remove whole-system centre-of-mass drift from every frame before computing MSDs (needs unwrapped coordinates)")
     ap.add_argument("--ref", default=str(Path(__file__).with_name("reference_data.json")))
     ap.add_argument("--out", default="msd.png")
     args = ap.parse_args()
+
+    ref = json.load(open(args.ref))[args.salt]
 
     u, cations, anions = load_trajectory(
         args.dump, args.data, args.cation_sel, args.anion_sel,
         dedupe=args.dedupe, start_step=args.start_step,
         dt_ps=args.dt_ps
     )
+
+    com = np.array([u.atoms.center_of_mass() for ts in u.trajectory])
+    print("COM displacement over run (A):", np.linalg.norm(com[-1] - com[0]))
+    print("max |COM - COM0| (A):", np.linalg.norm(com - com[0], axis=1).max())
 
     # single representative atoms, for EC/DMC MSD -- one atom per molecule,
     # the standard convention for self-diffusion
@@ -105,14 +176,46 @@ def main():
     print(f"Li-{anion_label} group: {len(anion_coord)} anion coordinating atoms")
     site = {"EC": "carbonyl O", "DMC": "carbonyl O", anion_label: "anion coordinating atoms"}
 
+    # --- MSDs, optionally with whole-system COM drift removed ---
+    # The transformation is only active while the MSDs are computed, so the
+    # density, RDFs and solvation analysis below see untouched coordinates.
+    drift_tf = None
+    if args.drift:
+        drift_tf = COMDriftRemover(u.atoms)
+        u.trajectory.add_transformations(drift_tf)
+        drift_tf.active = True
+        print("COM drift removal: ON (whole-system, mass-weighted)")
+    else:
+        print("COM drift removal: off")
+
     t_cat, msd_cat, _ = compute_msd(cations, args.dt_ps)
     t_an, msd_an, _ = compute_msd(anions, args.dt_ps)
     t_ec, msd_ec, _ = compute_msd(ec_atoms, args.dt_ps)
     t_dmc, msd_dmc, _ = compute_msd(dmc_atoms, args.dt_ps)
-    D_cat = fit_D(t_cat, msd_cat, args.fit_start_frac, args.fit_end_frac)
-    D_an = fit_D(t_an, msd_an, args.fit_start_frac, args.fit_end_frac)
-    D_ec = fit_D(t_ec, msd_ec, args.fit_start_frac, args.fit_end_frac)
-    D_dmc = fit_D(t_dmc, msd_dmc, args.fit_start_frac, args.fit_end_frac)
+
+    if drift_tf is not None:
+        drift_tf.active = False
+
+    n0, n1 = window_indices(t_cat, args.start_lag, args.end_lag_frac)
+    print(f"D fit window: {t_cat[n0]/1e3:.3f}-{t_cat[n1-1]/1e3:.3f} ns "
+          f"(start lag {args.start_lag:g} ns, end = {args.end_lag_frac:g} x {t_cat[-1]/1e3:.3f} ns run)")
+    D_cat = fit_D(t_cat, msd_cat, args.start_lag, args.end_lag_frac)
+    D_an = fit_D(t_an, msd_an, args.start_lag, args.end_lag_frac)
+    D_ec = fit_D(t_ec, msd_ec, args.start_lag, args.end_lag_frac)
+    D_dmc = fit_D(t_dmc, msd_dmc, args.start_lag, args.end_lag_frac)
+
+    # --- Yeh-Hummer finite-size shift ---
+    # The analysed trajectory is NVT, so the box is fixed: take L from the box itself.
+    u.trajectory[0]
+    L_A = float(np.mean(u.dimensions[:3]))
+    T_K = ref.get("target_T_K", 298.15)
+    eta_Pas = ref.get("viscosity_Pas")
+    if eta_Pas is None:
+        dD = None
+        print("WARNING: no 'viscosity_Pas' in reference data for this salt; "
+              "Yeh-Hummer-corrected D values will not be reported.")
+    else:
+        dD = yeh_hummer_shift(T_K, eta_Pas, L_A * 1e-10)
 
     density = density_gcm3(u)
 
@@ -135,7 +238,22 @@ def main():
     )
     solute.run()
 
-    ref = json.load(open(args.ref))[args.salt]
+    # EC fraction in the shell (robust solvation target) -- bulk fraction from molecule counts
+    x_ec_bulk = len(ec_atoms) / (len(ec_atoms) + len(dmc_atoms))
+    ref_ec, ref_dmc = ref.get("coordination_ec"), ref.get("coordination_dmc")
+    ref_frac = ref_ec / (ref_ec + ref_dmc) if ref_ec and ref_dmc else None
+
+    def report_ec_fraction(tag, cn, radii):
+        tot = cn["EC"] + cn["DMC"]
+        if tot <= 0:
+            print(f"EC fraction in shell [{tag}]: no EC/DMC in the shell")
+            return
+        f = cn["EC"] / tot
+        print(f"EC fraction in shell [{tag}] = EC/(EC+DMC); cutoffs EC {radii['EC']:.2f} A, "
+              f"DMC {radii['DMC']:.2f} A; bulk x_EC = {x_ec_bulk:.3f}, enrichment {f / x_ec_bulk:.2f}x")
+        report("f_EC(shell)", f, ref_frac, "")
+        if ref_frac is not None:
+            print(f"{'':>12s}  abs diff vs exp-derived: {f - ref_frac:+.3f} (suggested tolerance +/-0.05)")
 
     print("\n=== Li+ first solvation shell (solvation_analysis) ===")
     coord = solute.coordination.coordination_numbers
@@ -145,8 +263,9 @@ def main():
     # O per molecule, so atoms == molecules).
     for name, n in coord.items():
         print(f"{name:>8s}: cutoff {solute.radii[name]:.2f} A ({site[name]})")
-        report(f"CN({name})", n, ref.get(f"coordination_{name.lower()}"), "")
+        report(f"CN({name})@{solute.radii[name]:.2f}A", n, ref.get(f"coordination_{name.lower()}"), "")
     print(f"{'total':>8s}: N = {total_N:.3f}")
+    report_ec_fraction("specific atoms", coord, solute.radii)
 
     # g(r): plotted straight from the RDF solvation_analysis used to find the
     # cutoff, so the dashed line is the trough of exactly this curve.
@@ -164,21 +283,74 @@ def main():
         plt.close()
     print(f"RDF/cutoff plots saved to {rdf_out}_<solvent>.png")
 
-    print(f"\n=== {args.dump} | salt={args.salt.upper()} ===")
+    # --- whole-molecule vs specific-atom comparison ---
+    # Same solvation_analysis run, but with every atom of each coordinating molecule in the
+    # solvent group. Similar cutoffs/CNs/RDFs => the chosen coordinating atom captures the shell.
+    ec_mol = u.select_atoms(f"byres ({args.ec_sel})")
+    dmc_mol = u.select_atoms(f"byres ({args.dmc_sel})")
+    anion_mol = u.select_atoms(f"byres ({args.anion_sel})")
+    solute_mol = Solute.from_atoms(
+        cations,
+        {"EC": ec_mol, "DMC": dmc_mol, anion_label: anion_mol},
+        solute_name="Li",
+        kernel_kwargs={"default": 3.0, "failure_behavior": "warn"},
+        rdf_init_kwargs={"norm": "rdf", "range": (0.0, 10.0), "nbins": 100},
+    )
+    solute_mol.run()
+    coord_mol = solute_mol.coordination.coordination_numbers
+
+    print("\n=== Whole-molecule vs specific-atom Li+ coordination (solvation_analysis) ===")
+    print(f"{'':>8s} {'cutoff atom':>12s} {'cutoff mol':>11s} {'CN atom':>9s} {'CN mol':>8s}")
+    for name in coord:
+        print(f"{name:>8s} {solute.radii[name]:12.2f} {solute_mol.radii[name]:11.2f} "
+              f"{coord[name]:9.3f} {coord_mol[name]:8.3f}")
+    print(f"{'total':>8s} {'':>12s} {'':>11s} {total_N:9.3f} {sum(coord_mol.values()):8.3f}")
+    report_ec_fraction("whole molecule", coord_mol, solute_mol.radii)
+
+    names = list(solute.solvents)
+    fig, axes = plt.subplots(1, len(names), figsize=(4.6 * len(names), 3.6), squeeze=False)
+    for ax, name in zip(axes[0], names):
+        b1, g1 = solute.rdf_data["Li"][name]
+        b2, g2 = solute_mol.rdf_data["Li"][name]
+        ax.plot(b1, g1, label=f"{site[name]} (cut {solute.radii[name]:.2f} A)")
+        ax.plot(b2, g2, label=f"whole molecule (cut {solute_mol.radii[name]:.2f} A)")
+        ax.axvline(solute.radii[name], color="C0", ls="--", lw=0.8)
+        ax.axvline(solute_mol.radii[name], color="C1", ls="--", lw=0.8)
+        ax.axhline(1.0, color="k", ls=":", lw=0.8)
+        ax.set_xlabel("r / A"); ax.set_ylabel("g(r)"); ax.set_title(f"Li-{name}")
+        ax.legend(fontsize=7)
+    fig.tight_layout()
+    cmp_out = str(Path(args.out).with_name(Path(args.out).stem + "_rdf_compare.png"))
+    fig.savefig(cmp_out, dpi=140)
+    plt.close(fig)
+    print(f"Atom vs whole-molecule RDF comparison saved to {cmp_out}")
+
+    print(f"\n=== {args.dump} | salt={args.salt.upper()} | drift removal={'on' if args.drift else 'off'} ===")
     report("density", density, ref.get("density_gcm3"), " g/cm3")
-    report("D(cation)", D_cat, ref.get("D_cation_m2s"), " m2/s")
-    report("D(anion)", D_an, ref.get("D_anion_m2s"), " m2/s")
+
+    def report_D(label, D, ref_val):
+        report(f"D({label})", D, ref_val, " m2/s")
+        if dD is not None:
+            report(f"D({label}) +YH", D + dD, ref_val, " m2/s")
+
+    report_D("cation", D_cat, ref.get("D_cation_m2s"))
+    report_D("anion", D_an, ref.get("D_anion_m2s"))
     # EC/DMC: PGSE-NMR references (interpolated to this system's x_EC) exist for PF6
     # and FSI only. For OTf, ref.get() returns None and report() just prints the raw
     # number, no (exp ..., err%) tacked on.
-    report("D(EC)", D_ec, ref.get("D_ec_m2s"), " m2/s")
-    report("D(DMC)", D_dmc, ref.get("D_dmc_m2s"), " m2/s")
+    report_D("EC", D_ec, ref.get("D_ec_m2s"))
+    report_D("DMC", D_dmc, ref.get("D_dmc_m2s"))
+
+    if dD is not None:
+        print(f"\nYeh-Hummer: T = {T_K:.2f} K, eta = {eta_Pas*1e3:.3f} mPa s, "
+              f"L = {L_A:.2f} A (NVT box), shift = +{dD:.3e} m2/s (same for every species)")
 
     plt.figure(figsize=(5, 3.5))
     plt.plot(t_cat, msd_cat, label="cation")
     plt.plot(t_an, msd_an, label="anion")
     plt.plot(t_ec, msd_ec, label="EC")
     plt.plot(t_dmc, msd_dmc, label="DMC")
+    plt.axvspan(t_cat[n0], t_cat[n1 - 1], color="orange", alpha=0.12, label="fit window")
     plt.xlabel("time / ps"); plt.ylabel("MSD / A^2"); plt.legend(); plt.tight_layout()
     plt.savefig(args.out, dpi=140)
     print(f"\nMSD plot saved to {args.out}")

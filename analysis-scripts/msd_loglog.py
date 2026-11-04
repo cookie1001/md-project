@@ -4,7 +4,7 @@ msd_loglog.py -- log-log MSD diagnostics: local slope d(ln MSD)/d(ln t) vs
 time, and per-particle D spread within a single run. Answers two questions
 baseline.py's single fitted D can't:
 
-  (a) Is the fit window [start_frac, end_frac] actually in the diffusive
+  (a) Is the fit window [--start-lag, --end-lag-frac] actually in the diffusive
       regime (slope ~ 1), or partly sub-diffusive (caging, slope < 1) or
       still ballistic (slope ~ 2)?
   (b) How much of your run-to-run D noise is just explained by having few
@@ -13,13 +13,16 @@ baseline.py's single fitted D can't:
       seed-to-seed spread, ion count (not the fit window, not the
       algorithm) is the bottleneck.
 
-Shares trajectory-loading and MSD machinery with baseline.py via
-md_common.py, so both scripts compute MSD identically.
+Shares trajectory-loading, MSD machinery and the fit window with baseline.py
+via md_common.py, so both scripts compute MSD identically.
+
+Fit window: --start-lag is an absolute lag time in ns, --end-lag-frac is a
+fraction of the MSD curve length.
 
 Usage:
     python msd_loglog.py dump.lammpstrj --data data.lammps \
         --cation-sel "type Li" --anion-sel "type P" \
-        --ec-sel "type 6" --dmc-sel "type 4"
+        --ec-sel "type 6" --dmc-sel "type 4" --start-lag 2 --end-lag-frac 0.4
 
 --ec-sel/--dmc-sel (optional) select one atom unique to each EC/DMC molecule
 (same convention as baseline.py). If given, a SECOND figure with the same
@@ -33,7 +36,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from md_common import load_trajectory, compute_msd, fit_D
+from md_common import load_trajectory, compute_msd, fit_D, window_indices, add_window_args
 
 
 def local_slope(t, msd, n_points=60, min_frac=0.01):
@@ -55,27 +58,25 @@ def local_slope(t, msd, n_points=60, min_frac=0.01):
     return np.array(t_mid), np.array(slopes)
 
 
-def per_particle_D(t, msd_by_particle, start_frac, end_frac):
+def per_particle_D(t, msd_by_particle, start_lag_ns, end_lag_frac):
     """Fit D individually for every particle in the group, over the same
     window used for the ensemble D, so we can see how much D varies ion to
     ion WITHIN ONE run -- not just seed to seed."""
     n_atoms = msd_by_particle.shape[1]
     D = np.empty(n_atoms)
     for a in range(n_atoms):
-        D[a] = fit_D(t, msd_by_particle[:, a], start_frac, end_frac)
+        D[a] = fit_D(t, msd_by_particle[:, a], start_lag_ns, end_lag_frac)
     return D
 
 
-def summarize_window(t, slope_t, slope_v, start_frac, end_frac, tol=0.1):
-    t_span = t[-1]
-    lo, hi = start_frac * t_span, end_frac * t_span
-    in_window = (slope_t >= lo) & (slope_t <= hi)
+def summarize_window(slope_t, slope_v, lo_ps, hi_ps, tol=0.1):
+    in_window = (slope_t >= lo_ps) & (slope_t <= hi_ps)
     if not in_window.any():
         print("  (no local-slope samples fall inside the fit window -- widen n_points or the window)")
         return
     s = slope_v[in_window]
     frac_diffusive = np.mean(np.abs(s - 1.0) <= tol)
-    print(f"  slope over fit window [{start_frac:.2f}, {end_frac:.2f}]: "
+    print(f"  slope over fit window [{lo_ps/1e3:.2f}, {hi_ps/1e3:.2f}] ns: "
           f"mean={s.mean():.3f}, min={s.min():.3f}, max={s.max():.3f}")
     print(f"  fraction of window within +/-{tol:.2f} of slope=1 (diffusive): {100*frac_diffusive:.0f}%")
     if frac_diffusive < 0.8:
@@ -99,10 +100,12 @@ def loglog_figure(groups, args, out):
     fig, axes = plt.subplots(2, len(groups), figsize=(5 * len(groups), 7), squeeze=False)
     for col, (label, group) in enumerate(groups):
         t, msd, msd_by_particle = compute_msd(group, args.dt_ps)
-        D = fit_D(t, msd, args.fit_start_frac, args.fit_end_frac)
+        n0, n1 = window_indices(t, args.start_lag, args.end_lag_frac)
+        win_lo, win_hi = t[n0], t[n1 - 1]
+        D = fit_D(t, msd, args.start_lag, args.end_lag_frac)
 
         print(f"\n=== {label} (n={len(group)}) ===")
-        print(f"  D (ensemble, window [{args.fit_start_frac:.2f},{args.fit_end_frac:.2f}]) = {D:.4e} m2/s")
+        print(f"  D (ensemble, window {win_lo/1e3:.2f}-{win_hi/1e3:.2f} ns) = {D:.4e} m2/s")
 
         # log-log MSD + reference slopes
         ax = axes[0, col]
@@ -111,7 +114,7 @@ def loglog_figure(groups, args, out):
         ref_t = np.array([t[i0], t[-1]])
         ax.plot(ref_t, msd[i0] * (ref_t / ref_t[0]) ** 1, "k--", lw=1, label="slope = 1 (diffusive)")
         ax.plot(ref_t, msd[i0] * (ref_t / ref_t[0]) ** 2, "k:", lw=1, label="slope = 2 (ballistic)")
-        ax.axvspan(args.fit_start_frac * t[-1], args.fit_end_frac * t[-1], color="orange", alpha=0.15, label="fit window")
+        ax.axvspan(win_lo, win_hi, color="orange", alpha=0.15, label="fit window")
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlabel("t / ps"); ax.set_ylabel("MSD / A^2"); ax.set_title(f"{label}: log-log MSD")
         ax.legend(fontsize=7)
@@ -121,14 +124,14 @@ def loglog_figure(groups, args, out):
         ax2 = axes[1, col]
         ax2.plot(t_mid, slopes)
         ax2.axhline(1.0, color="k", ls="--", lw=1)
-        ax2.axvspan(args.fit_start_frac * t[-1], args.fit_end_frac * t[-1], color="orange", alpha=0.15)
+        ax2.axvspan(win_lo, win_hi, color="orange", alpha=0.15)
         ax2.set_xlabel("t / ps"); ax2.set_ylabel("local d(ln MSD)/d(ln t)"); ax2.set_title(f"{label}: local slope")
         ax2.set_ylim(0, 2.2)
 
-        summarize_window(t, t_mid, slopes, args.fit_start_frac, args.fit_end_frac)
+        summarize_window(t_mid, slopes, win_lo, win_hi)
 
         # per-particle D spread -- how much noise comes from having few particles
-        D_i = per_particle_D(t, msd_by_particle, args.fit_start_frac, args.fit_end_frac)
+        D_i = per_particle_D(t, msd_by_particle, args.start_lag, args.end_lag_frac)
         report_particle_spread(D_i, label)
 
     fig.tight_layout()
@@ -148,8 +151,7 @@ def main():
     ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps")
     ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
     ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
-    ap.add_argument("--fit-start-frac", type=float, default=0.2, help="fit window used in baseline.py, shown here for comparison")
-    ap.add_argument("--fit-end-frac", type=float, default=0.8)
+    add_window_args(ap)
     ap.add_argument("--n-slope-points", type=int, default=60, help="window size (frames) for the local log-log slope fit")
     ap.add_argument("--out", default="msd_loglog.png")
     args = ap.parse_args()
