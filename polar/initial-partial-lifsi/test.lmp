@@ -70,16 +70,19 @@ dump TRAJ all custom 1000 dump.lammpstrj id mol type element q xu yu zu
 dump_modify TRAJ element COD OCD OSD C4C HCD COC OCC OSC C2C HCC FSI SBT NBT OBT Li FSId SBTd NBTd OBTd Lid
 
 
+restart 250000 restart1.lmp restart2.lmp
+
 variable vinst equal vol            # instantaneous volume, sampled during equilibration
 
-fix VAVG all ave/time 100 10 10000 v_vinst #average last 2ns from 3ns
+fix VAVG all ave/time 100 5 5000 v_vinst #average last 2ns from 3ns
 
-run 10000
+run 5000
 
+write_data data.eq.lmp              # snapshot at end of equilibration (pre-rescale)
 
 variable lscale equal (f_VAVG/v_vinst)^(1.0/3.0)
 print "scaling coordinates by ${lscale}"
 change_box all x scale ${lscale} y scale ${lscale} z scale ${lscale} remap
                                     # rescale box to the time-averaged equilibrium volume
 
-unfix TSTAT
+write_data data.nvt_start.lmp
