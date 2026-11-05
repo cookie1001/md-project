@@ -82,4 +82,3 @@ print "scaling coordinates by ${lscale}"
 change_box all x scale ${lscale} y scale ${lscale} z scale ${lscale} remap
                                     # rescale box to the time-averaged equilibrium volume
 
-unfix TSTAT
