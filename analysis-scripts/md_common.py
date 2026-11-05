@@ -11,12 +11,6 @@ Fit window convention (all scripts):
     --end-lag-frac    FRACTION of the MSD curve length (default 0.4): the
                       long-lag tail is noisy because few independent time
                       origins contribute, which scales with run length.
-
-Memory note: the equilibration cut (--start-step) and de-duplication (--dedupe)
-are done ON DISK by streaming the dump and writing a trimmed sibling file, which
-MDAnalysis then reads lazily frame by frame. Nothing here calls
-transfer_to_memory, so RAM use does not scale with the number of frames
-(except inside EinsteinMSD, which holds positions of the selected group only).
 """
 import os
 from pathlib import Path
@@ -55,66 +49,36 @@ def window_indices(t, start_lag_ns, end_lag_frac, min_points=5):
     return n0, n1
 
 
-def _scan_frames(infile):
-    """Stream the dump (one line at a time); return [[step, start_byte, end_byte], ...]
-    in file order. Only byte offsets are kept in memory, never frame contents."""
-    frames, pos, want_step = [], 0, False
-    with open(infile, "rb") as f:
-        for line in iter(f.readline, b""):
-            if want_step:
-                frames[-1][0] = int(line)
-                want_step = False
-            elif line.startswith(b"ITEM: TIMESTEP"):
-                if frames:
-                    frames[-1][2] = pos
-                frames.append([None, pos, None])
-                want_step = True
-            pos += len(line)
-    if frames:
-        frames[-1][2] = pos
-    return frames
-
-
-def cut_dump(infile, outfile, start_step=0, dedupe=False):
-    """Write only frames with step >= start_step to `outfile`. If dedupe, keep the
-    LAST occurrence of each step (a restart continuation's version), in ascending
-    step order. Low memory: frames are copied one at a time by byte range.
-    Returns the number of frames written."""
-    frames = [fr for fr in _scan_frames(infile) if fr[0] is not None and fr[0] >= start_step]
-    if dedupe:
-        last = {}
-        for step, s, e in frames:
-            last[step] = (s, e)
-        spans = [last[k] for k in sorted(last)]
-    else:
-        spans = [(s, e) for _, s, e in frames]
-    tmp = str(outfile) + ".tmp"
-    with open(infile, "rb") as fin, open(tmp, "wb") as fout:
-        for s, e in spans:
-            fin.seek(s)
-            fout.write(fin.read(e - s))
-    os.replace(tmp, outfile)
-    return len(spans)
+def dedupe_dump(infile, outfile):
+    """Remove duplicate ITEM: TIMESTEP blocks, keeping the LAST occurrence of
+    each (a restart continuation's version), written back in ascending order."""
+    lines = open(infile).readlines()
+    starts = [i for i, l in enumerate(lines) if l.startswith("ITEM: TIMESTEP")]
+    starts.append(len(lines))
+    seen = {}
+    for k in range(len(starts) - 1):
+        step = int(lines[starts[k] + 1].strip())
+        seen[step] = (starts[k], starts[k + 1])
+    with open(outfile, "w") as f:
+        for step in sorted(seen):
+            s, e = seen[step]
+            f.writelines(lines[s:e])
 
 
 def load_trajectory(dump, data, cation_sel, anion_sel, dedupe=False, start_step=0, dt_ps=1.0):
-    """Open a LAMMPS dump as a disk-backed MDAnalysis Universe (frames are read
-    lazily, not held in RAM), applying the equilibration cut at start_step and
-    optional de-duplication via a cached trimmed file. Returns
-    (universe, cations, anions); frame 0 is the first kept frame."""
+    """Load a LAMMPS dump into an in-memory MDAnalysis Universe, apply the
+    equilibration cut at start_step, and return (universe, cations, anions).
+    Identical to the loading logic baseline.py used inline -- factored out
+    here so both scripts select atoms and cut equilibration the same way."""
     traj = dump
-    if dedupe or start_step > 0:
-        tag = f".s{start_step}" + (".dd" if dedupe else "")
-        cut = str(Path(dump).with_suffix("")) + tag + ".lammpstrj"
-        if not (os.path.exists(cut) and os.path.getmtime(cut) >= os.path.getmtime(dump)):
-            print(f"Writing trimmed dump (step >= {start_step}, dedupe={dedupe}) -> {cut} ...")
-            n = cut_dump(dump, cut, start_step, dedupe)
-            print(f"  kept {n} frames")
-            if n == 0:
-                raise SystemExit(f"No frames with step >= {start_step} in {dump}.")
-        traj = cut
+    if dedupe:
+        clean = str(Path(dump).with_suffix("")) + ".clean.lammpstrj"
+        if not os.path.exists(clean):
+            print(f"Deduplicating -> {clean} ...")
+            dedupe_dump(dump, clean)
+        traj = clean
 
-    u = mda.Universe(data, traj, topology_format="DATA", format="LAMMPSDUMP", dt=dt_ps)
+    u = mda.Universe(data, traj, topology_format="DATA", format="LAMMPSDUMP", dt = dt_ps)
 
     cations = u.select_atoms(cation_sel)
     anions = u.select_atoms(anion_sel)
@@ -124,9 +88,16 @@ def load_trajectory(dump, data, cation_sel, anion_sel, dedupe=False, start_step=
             f"Check --cation-sel/--anion-sel -- if your data file uses numeric types "
             f"rather than type labels, try e.g. --cation-sel 'type 9'."
         )
-    print(f"Using {len(u.trajectory)} frames from step "
-          f"{u.trajectory[0].data.get('step', '?')} onward "
+
+    start_frame = 0
+    for i, ts in enumerate(u.trajectory):
+        if ts.data.get("step", 0) >= start_step:
+            start_frame = i
+            break
+    print(f"Using {len(u.trajectory) - start_frame}/{len(u.trajectory)} frames from step "
+          f"{u.trajectory[start_frame].data.get('step', '?')} onward "
           f"({len(cations)} cations, {len(anions)} anions)")
+    u.transfer_to_memory(start=start_frame)
     return u, cations, anions
 
 
