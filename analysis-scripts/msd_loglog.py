@@ -151,6 +151,7 @@ def main():
     ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps")
     ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
     ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
+    ap.add_argument("--stride", type=int, default=1, help="stride the trajectory by this factor (default 1 = no stride)")
     add_window_args(ap)
     ap.add_argument("--n-slope-points", type=int, default=60, help="window size (frames) for the local log-log slope fit")
     ap.add_argument("--out", default="msd_loglog.png")
@@ -158,7 +159,7 @@ def main():
 
     u, cations, anions = load_trajectory(
         args.dump, args.data, args.cation_sel, args.anion_sel,
-        dedupe=args.dedupe, start_step=args.start_step,
+        dedupe=args.dedupe, start_step=args.start_step, dt_ps = args.dt_ps, stride=args.stride
     )
 
     loglog_figure([("cation", cations), ("anion", anions)], args, args.out)

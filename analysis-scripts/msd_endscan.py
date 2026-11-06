@@ -89,13 +89,14 @@ def main():
     ap.add_argument("--start-lag", type=float, default=2.0, help="constant fit start as an absolute lag time in ns (default 2.0)")
     ap.add_argument("--end-lag-fracs", type=float, nargs="+", default=None,
                     help="fit end fractions (of the MSD curve length) to scan (default: 0.2 ... 0.95 in steps of 0.05)")
+    ap.add_argument("--stride", type=int, default=1, help="stride the trajectory by this factor (default 1 = no stride)")
     ap.add_argument("--ref", default=str(Path(__file__).with_name("reference_data.json")))
     ap.add_argument("--out", default="msd_endscan.png")
     args = ap.parse_args()
 
     u, cations, anions = load_trajectory(
         args.dump, args.data, args.cation_sel, args.anion_sel,
-        dedupe=args.dedupe, start_step=args.start_step,
+        dedupe=args.dedupe, start_step=args.start_step, dt_ps = args.dt_ps, stride=args.stride
     )
 
     t_cat, msd_cat, _ = compute_msd(cations, args.dt_ps)
