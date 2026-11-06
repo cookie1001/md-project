@@ -125,7 +125,7 @@ def main():
     ap.add_argument("--o-sel", required=True,
                     help='selection for the coordinating (carbonyl) oxygen type shared by EC and DMC, e.g. "type 2"; '
                          'combined with byres on --ec-sel/--dmc-sel to get each solvent\'s own oxygens for g(r) and solvation analysis')
-    ap.add_argument("--dt-ps", type=float, default=1.0, help="time between dumped frames, in ps")
+    ap.add_argument("--dt-ps", type=float, default=1.0, help="time between analysed frames, in ps. Set to dump frequency * timestep in lammps * stride (e.g. 2.0 for dump every 1000 steps at 2 fs, with stride=1)")
     ap.add_argument("--start-step", type=int, default=0, help="skip frames before this LAMMPS step (drop equilibration)")
     ap.add_argument("--dedupe", action="store_true", help="remove duplicate TIMESTEP blocks first (restart overlap)")
     add_window_args(ap)
