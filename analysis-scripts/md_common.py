@@ -65,7 +65,7 @@ def dedupe_dump(infile, outfile):
             f.writelines(lines[s:e])
 
 
-def load_trajectory(dump, data, cation_sel, anion_sel, dedupe=False, start_step=0, dt_ps=1.0):
+def load_trajectory(dump, data, cation_sel, anion_sel, dedupe=False, start_step=0, dt_ps=1.0, stride=1):
     """Load a LAMMPS dump into an in-memory MDAnalysis Universe, apply the
     equilibration cut at start_step, and return (universe, cations, anions).
     Identical to the loading logic baseline.py used inline -- factored out
@@ -89,15 +89,14 @@ def load_trajectory(dump, data, cation_sel, anion_sel, dedupe=False, start_step=
             f"rather than type labels, try e.g. --cation-sel 'type 9'."
         )
 
-    start_frame = 0
-    for i, ts in enumerate(u.trajectory):
-        if ts.data.get("step", 0) >= start_step:
-            start_frame = i
-            break
-    print(f"Using {len(u.trajectory) - start_frame}/{len(u.trajectory)} frames from step "
-          f"{u.trajectory[start_frame].data.get('step', '?')} onward "
+    n = len(u.trajectory)
+    step0 = u.trajectory[0].data["step"]
+    dstep = u.trajectory[1].data["step"] - step0          # assumes constant dump interval
+    start_frame = min(max(0, -(-(start_step - step0) // dstep)), n - 1)
+    print(f"Using {len(range(start_frame, n, stride))}/{n} frames (stride {stride}) "
+          f"from step {step0 + start_frame * dstep} onward "
           f"({len(cations)} cations, {len(anions)} anions)")
-    u.transfer_to_memory(start=start_frame)
+    u.transfer_to_memory(start=start_frame, step=stride, verbose=True)
     return u, cations, anions
 
 

@@ -131,6 +131,7 @@ def main():
     add_window_args(ap)
     ap.add_argument("--drift", action="store_true",
                     help="remove whole-system centre-of-mass drift from every frame before computing MSDs (needs unwrapped coordinates)")
+    ap.add_argument("--stride", type=int, default=1, help="stride for frames to load into memory (default 1 = all frames)")
     ap.add_argument("--ref", default=str(Path(__file__).with_name("reference_data.json")))
     ap.add_argument("--out", default="msd.png")
     args = ap.parse_args()
@@ -140,7 +141,8 @@ def main():
     u, cations, anions = load_trajectory(
         args.dump, args.data, args.cation_sel, args.anion_sel,
         dedupe=args.dedupe, start_step=args.start_step,
-        dt_ps=args.dt_ps
+        dt_ps=args.dt_ps,
+        stride=args.stride
     )
 
     com = np.array([u.atoms.center_of_mass() for ts in u.trajectory])
@@ -253,7 +255,7 @@ def main():
               f"DMC {radii['DMC']:.2f} A; bulk x_EC = {x_ec_bulk:.3f}, enrichment {f / x_ec_bulk:.2f}x")
         report("f_EC(shell)", f, ref_frac, "")
         if ref_frac is not None:
-            print(f"{'':>12s}  abs diff vs exp-derived: {f - ref_frac:+.3f} (suggested tolerance +/-0.05)")
+            print(f"{'':>12s}  abs diff vs exp-derived: {f - ref_frac:+.3f}")
 
     print("\n=== Li+ first solvation shell (solvation_analysis) ===")
     coord = solute.coordination.coordination_numbers
