@@ -1,0 +1,42 @@
+# ec.ff - ethylene carbonate, extracted from oplsaa.ff (OPLS-AA carbonates)
+# units: kJ/mol, A, deg
+# use with ec.zmat via fftool
+
+ATOMS
+#   type   m/u     q/e    pot   pars
+OCC   O_2 15.999  -0.500  lj    2.96   0.87864
+COC   C_2 12.011   0.860  lj    3.75   0.43932
+OSC   OS  15.999  -0.450  lj    3.00   0.71128
+C2C   CT  12.011   0.210  lj    3.50   0.27614
+HCC   HC   1.008   0.030  lj    2.42   0.06276
+
+BONDS
+# i j    pot    re/A    kr/kJmol-1
+C_2 O_2  harm   1.229   4769.8
+C_2 OS   harm   1.370   1790.8
+CT  OS   harm   1.410   2677.8
+CT  CT   harm   1.529   2242.62
+CT  HC   cons   1.090   2845.12
+
+ANGLES
+# i  j  k    pot    th/deg  ka/kjmol-1
+O_2 C_2 OS   harm   125.6   694.5
+OS  C_2 OS   harm   108.8   694.5
+CT  OS  C_2  harm   116.9   694.5
+CT  CT  OS   harm   109.5   418.4
+HC  CT  OS   harm   109.5   292.9
+HC  CT  HC   harm   107.8   276.144
+HC  CT  CT   harm   110.7   313.800
+
+DIHEDRALS
+# i j   k   l    pot     v1        v2        v3        v4
+CT  OS  C_2 O_2  opls    0.0000   20.9200    0.0000    0.0000
+CT  OS  C_2 OS   opls    0.0000   20.9200    0.0000    0.0000
+CT  CT  OS  C_2   opls   -5.1045   -0.5272    1.7657    0.0000
+HC  CT  OS  C_2   opls   -0.0000    0.0000    0.8284    0.0000
+OS  CT  CT  OS   opls   -2.3012    0.0000    0.0000    0.0000
+HC  CT  CT  OS   opls    0.0000    0.0000    1.9581    0.0000
+HC  CT  CT  HC   opls    0.0000    0.0000    1.2552   0.00000
+
+IMPROPER
+OS  OS  C_2 O_2  opls    0.0000   87.8640    0.0000    0.0000
