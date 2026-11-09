@@ -4,7 +4,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=6
 #SBATCH --cpus-per-task=8
-#SBATCH --time=072:00:00
+#SBATCH --time=080:00:00
 #SBATCH --mem=32G
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=a1944734@adelaide.edu.au
