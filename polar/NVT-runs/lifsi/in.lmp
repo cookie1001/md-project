@@ -1,0 +1,63 @@
+# 50 ns production NVT run (Drude polarisable model)
+# Continues from data.nvt_start.lmp (box rescaled to the averaged NPT volume)
+
+units real
+boundary p p p
+
+atom_style full
+bond_style harmonic
+angle_style harmonic
+dihedral_style opls
+
+special_bonds lj/coul 0.0 0.0 0.5
+
+pair_style hybrid/overlay lj/cut/coul/long 12.0 12.0 coul/long/cs 12.0 coul/tt 4 12.0 thole 2.600 12.0
+pair_modify tail yes
+
+# start from the rescaled end-of-equilibration state (includes velocities)
+read_data data.nvt_start.lmp extra/special/per/atom 1
+
+# pair coefficients are not written by write_data for hybrid/overlay, so re-include them
+include pair-drude.lmp
+include pair-sc.lmp
+include pair-tt.lmp
+
+kspace_style pppm 1.0e-4
+
+group ATOMS type 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+group CORES type 11 12 13 14 15
+group DRUDES type 16 17 18 19 20
+
+fix DRUDE all drude N N N N N N N N N N C C C C C D D D D D
+
+comm_modify vel yes
+
+neighbor 2.0 bin
+
+timestep 1.0
+
+reset_timestep 0
+
+variable TK equal 298.15
+variable TDRUDE equal 1.0
+
+# NVT dual-thermostat (COM at TK, Drude relative motion at TDRUDE), same damping as equilibration
+fix TSTAT all tgnvt/drude temp ${TK} ${TK} 100 ${TDRUDE} 20
+
+# separate COM / Drude-relative temperatures for monitoring
+compute TDR all temp/drude
+
+# fix ICECUBE all momentum 1000 linear 1 1 1
+
+thermo 1000
+thermo_style custom step cpu etotal ke pe evdwl ecoul elong temp press vol density c_TDR[1] c_TDR[2]
+
+dump TRAJ all custom 1000 dump.nvt.lammpstrj id mol type element q xu yu zu
+dump_modify TRAJ element COD OCD OSD C4C HCD COC OCC OSC C2C HCC FSI SBT NBT OBT Li FSId SBTd NBTd OBTd Lid
+
+# separate restart names so the equilibration restarts are not overwritten
+restart 250000 restart_nvt1.lmp restart_nvt2.lmp
+
+run 50000000        # 50 ns at 1 fs
+
+write_data data.nvt_end.lmp
