@@ -42,7 +42,7 @@ timestep 2.0
 variable TK equal 298.15            # 25C target temperature - matches LiPF6 runs
 variable PBAR equal 1.0             # 1 atm target pressure
 
-velocity all create ${TK} 1     # assign initial Maxwell-Boltzmann velocities at TK, seed 1
+velocity all create ${TK} 3     # assign initial Maxwell-Boltzmann velocities at TK, seed 3
 
 fix TPSTAT all npt temp ${TK} ${TK} 200 iso ${PBAR} ${PBAR} 2000
 

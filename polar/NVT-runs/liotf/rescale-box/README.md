@@ -1,0 +1,1 @@
+required just because the rescaling had a bug for this run and only wrote data.eq.lmp without box rescaling. This in.rescale.lmp just rescales the box to nvt start.

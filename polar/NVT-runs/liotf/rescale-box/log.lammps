@@ -1,0 +1,64 @@
+LAMMPS (4 Jul 2026)
+OMP_NUM_THREADS environment is not set. Defaulting to 1 thread.
+  using 1 OpenMP thread(s) per MPI task
+# rescale data.eq.lmp to an nvt start, since it failed on the original run.
+
+# average volume pulled from: awk '$1 ~ /^[0-9]+$/ && NF>=11 && $1>=1000000 && $1<=3000000 {s+=$11; n++} END {printf "%.6f  (n=%d)\n", s/n, n}' log.lammps
+# 105916.767716  (n=2001)
+
+units real
+boundary p p p
+atom_style full
+bond_style harmonic
+angle_style harmonic
+dihedral_style opls
+special_bonds lj/coul 0.0 0.0 0.5
+
+read_data data.eq.lmp extra/special/per/atom 1
+Reading data file ...
+  orthogonal box = (0.33093427 0.33093427 0.33093427) to (47.669066 47.669066 47.669066)
+  1 by 1 by 1 MPI processor grid
+  reading atoms ...
+  9864 atoms
+  reading velocities ...
+  9864 velocities
+  scanning bonds ...
+  2 = max bonds/atom
+  scanning angles ...
+  6 = max angles/atom
+  scanning dihedrals ...
+  12 = max dihedrals/atom
+  orthogonal box = (0.33093427 0.33093427 0.33093427) to (47.669066 47.669066 47.669066)
+  1 by 1 by 1 MPI processor grid
+  reading bonds ...
+  9387 bonds
+  reading angles ...
+  14439 angles
+  reading dihedrals ...
+  13467 dihedrals
+Finding 1-2 1-3 1-4 neighbors ...
+  special bond factors lj:    0        0        0.5     
+  special bond factors coul:  0        0        0.5     
+     5 = max # of 1-2 neighbors
+     7 = max # of 1-3 neighbors
+    11 = max # of 1-4 neighbors
+    16 = max # of special neighbors
+  special bonds CPU = 0.003 seconds
+  read_data CPU = 0.083 seconds
+
+variable vavg equal 105916.767716
+variable lscale equal (v_vavg/vol)^(1.0/3.0)
+print "scaling coordinates by ${lscale}"
+scaling coordinates by 0.999486950521808
+change_box all x scale ${lscale} y scale ${lscale} z scale ${lscale} remap
+change_box all x scale 0.999486950521808 y scale ${lscale} z scale ${lscale} remap
+change_box all x scale 0.999486950521808 y scale 0.999486950521808 z scale ${lscale} remap
+change_box all x scale 0.999486950521808 y scale 0.999486950521808 z scale 0.999486950521808 remap
+Changing box ...
+  orthogonal box = (0.34307767 0.33093427 0.33093427) to (47.656922 47.669066 47.669066)
+  orthogonal box = (0.34307767 0.34307767 0.33093427) to (47.656922 47.656922 47.669066)
+  orthogonal box = (0.34307767 0.34307767 0.34307767) to (47.656922 47.656922 47.656922)
+
+write_data data.nvt_start.lmp
+System init for write_data ...
+Total wall time: 0:00:00
