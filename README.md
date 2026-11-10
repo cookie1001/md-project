@@ -6,36 +6,25 @@
 
 ```
 md-project/
-├── requirements.in
-├── README.md
-├── .gitignore
-│
-├── charge-scaling/
-│   ├── topologies/           # fftool-generated inputs, geometries, FFs
-│   ├── templates/            # example LAMMPS input, submission script, README on usage
-│   ├── scripts/              # analysis scripts specific to this stage
-    ├── lifsi-1.0             # signifies lifsi run at charge scale 1.0 (0.6 -> 1.0 for FSI, OTF, PF6)
-│   ├── ...
-│   └── liotf-0.6
-│
-└── key-results/                   # includes fundamental results, but not all baseline checks.
-    └── scripts/
+CREATE AT END
 ```
 
-
-Templates exist within the `charge-scaling`, `drude`, and `bayesian-opt` folders to explain their use of both scripts and the external dependencies. However, the execution of simulations via typical `job.sh` files will of course vary depending on HPC environments.
+The purpose of this repository is to provide the reproducible analysis scripts and exact LAMMPS inputs across the results. However, exact job scripts vary per the system of use.
 
 
 ## Dependencies
 
 ### Python environment
 See `requirements.in`. Install with:
-    ```pip install -r requirements.txt```
+    ```pip install -r requirements.in```
 
 ### External tools (not pip-installable)
-- **LAMMPS** (version X, built with USER-DRUDE package if using polarizable FF) — https://www.lammps.org
-- **fftool** (version/commit) — https://github.com/paduagroup/fftool
-- **packmol** (version X) — https://m3g.iqm.unicamp.br/packmol/
+- **LAMMPS** (patch_30Sep2026) — https://www.lammps.org
+- **fftool** — https://github.com/paduagroup/fftool
 
-Install these separately and ensure they're on your PATH, or set explicit paths.
+Install these separately and ensure they're on your PATH, or set explicit paths. fftool simply needs to be cloned for the script. LAMMPS must be built. We use the following build:
+
+```
+cmake -C ../cmake/presets/most.cmake       -D PKG_OPENMP=yes       -D BUILD_OMP=yes       ../cmake
+```
 
