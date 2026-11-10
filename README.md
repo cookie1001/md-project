@@ -22,9 +22,9 @@ See `requirements.in`. Install with:
 - **LAMMPS** (patch_30Sep2026) — https://www.lammps.org
 - **fftool** — https://github.com/paduagroup/fftool
 
-Install these separately and ensure they're on your PATH, or set explicit paths. fftool simply needs to be cloned for the script. LAMMPS must be built. We use the following build:
+Install these separately and ensure they're on your PATH, or set explicit paths. fftool simply needs to be cloned for the script. LAMMPS must be built. We use the following build for PC runs, and used Adelaide University's HPC also (which used its own build):
 
 ```
-cmake -C ../cmake/presets/most.cmake       -D PKG_OPENMP=yes       -D BUILD_OMP=yes       ../cmake
+cmake -C ../cmake/presets/most.cmake -D BUILD_MPI=yes -D BUILD_OMP=yes -D PKG_OPENMP=yes -D PKG_OPT=yes ../cmake
 ```
 
