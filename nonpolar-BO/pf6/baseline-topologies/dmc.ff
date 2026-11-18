@@ -8,14 +8,14 @@
 # use cons for constrained bonds and angles
 # improper dihedrals are relative to the third atom in the list
 #
-# Charges: the carbonate core (COC +0.860, OCC -0.500, OSC -0.450) is taken
+# Charges: the carbonate core (COC +0.860, OCD -0.500, OSC -0.450) is taken
 # straight from the EC/PC block.  Neutrality then fixes each O-CH3 group at
 # +0.270 -- exactly the group charge the ring CH2 carries in EC (C2C +0.210
 # plus 2 x HCC +0.030) -- giving C4C = +0.180 alongside HCC = +0.030.
 
 ATOMS
 # type  m/u        q/e     pot   pars
-OCC   O_2  15.999  -0.500  lj    2.96   0.87864
+OCD   O_2  15.999  -0.500  lj    2.96   0.87864
 COC   C_2  12.011   0.860  lj    3.75   0.43932
 OSC   OS   15.999  -0.450  lj    3.00   0.71128
 C4C   CT   12.011   0.180  lj    3.50   0.27614
