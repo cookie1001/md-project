@@ -1,0 +1,91 @@
+pair_coeff    1    1 lj/cut/coul/long     0.101612     3.750000  # COD COD ~
+pair_coeff    1    2 lj/cut/coul/long     0.143700     3.331666  # COD OCD ~
+pair_coeff    1    3 lj/cut/coul/long     0.129293     3.354102  # COD OSD ~
+pair_coeff    1    4 lj/cut/coul/long     0.080560     3.622844  # COD C4C ~
+pair_coeff    1    5 lj/cut/coul/long     0.038405     3.012474  # COD HCD ~
+pair_coeff    1    6 lj/cut/coul/long     0.065350     3.750000  # COD COC ~
+pair_coeff    1    7 lj/cut/coul/long     0.092418     3.331666  # COD OCC ~
+pair_coeff    1    8 lj/cut/coul/long     0.083152     3.354102  # COD OSC ~
+pair_coeff    1    9 lj/cut/coul/long     0.051811     3.622844  # COD C2C ~
+pair_coeff    1   10 lj/cut/coul/long     0.024700     3.012474  # COD HCC ~
+pair_coeff    1   11 lj/cut/coul/long     0.070830     3.744997  # COD P ~
+pair_coeff    1   12 lj/cut/coul/long     0.039115     3.420526  # COD FP ~
+pair_coeff    1   13 lj/cut/coul/long     0.043810     2.823562  # COD Li
+pair_coeff    2    2 lj/cut/coul/long     0.203223     2.960000  # OCD OCD ~
+pair_coeff    2    3 lj/cut/coul/long     0.182847     2.979933  # OCD OSD ~
+pair_coeff    2    4 lj/cut/coul/long     0.113929     3.218695  # OCD C4C ~
+pair_coeff    2    5 lj/cut/coul/long     0.054314     2.676416  # OCD HCD ~
+pair_coeff    2    6 lj/cut/coul/long     0.092418     3.331666  # OCD COC ~
+pair_coeff    2    7 lj/cut/coul/long     0.130700     2.960000  # OCD OCC ~
+pair_coeff    2    8 lj/cut/coul/long     0.117595     2.979933  # OCD OSC ~
+pair_coeff    2    9 lj/cut/coul/long     0.073272     3.218695  # OCD C2C ~
+pair_coeff    2   10 lj/cut/coul/long     0.034931     2.676416  # OCD HCC ~
+pair_coeff    2   11 lj/cut/coul/long     0.100168     3.327221  # OCD P ~
+pair_coeff    2   12 lj/cut/coul/long     0.055317     3.038947  # OCD FP ~
+pair_coeff    2   13 lj/cut/coul/long     0.061957     2.508577  # OCD Li
+pair_coeff    3    3 lj/cut/coul/long     0.164514     3.000000  # OSD OSD ~
+pair_coeff    3    4 lj/cut/coul/long     0.102506     3.240370  # OSD C4C ~
+pair_coeff    3    5 lj/cut/coul/long     0.048868     2.694439  # OSD HCD ~
+pair_coeff    3    6 lj/cut/coul/long     0.083152     3.354102  # OSD COC ~
+pair_coeff    3    7 lj/cut/coul/long     0.117595     2.979933  # OSD OCC ~
+pair_coeff    3    8 lj/cut/coul/long     0.105805     3.000000  # OSD OSC ~
+pair_coeff    3    9 lj/cut/coul/long     0.065925     3.240370  # OSD C2C ~
+pair_coeff    3   10 lj/cut/coul/long     0.031429     2.694439  # OSD HCC ~
+pair_coeff    3   11 lj/cut/coul/long     0.090125     3.349627  # OSD P ~
+pair_coeff    3   12 lj/cut/coul/long     0.049771     3.059412  # OSD FP ~
+pair_coeff    3   13 lj/cut/coul/long     0.055745     2.525470  # OSD Li
+pair_coeff    4    4 lj/cut/coul/long     0.063869     3.500000  # C4C C4C ~
+pair_coeff    4    5 lj/cut/coul/long     0.030449     2.910326  # C4C HCD ~
+pair_coeff    4    6 lj/cut/coul/long     0.051811     3.622844  # C4C COC ~
+pair_coeff    4    7 lj/cut/coul/long     0.073272     3.218695  # C4C OCC ~
+pair_coeff    4    8 lj/cut/coul/long     0.065925     3.240370  # C4C OSC ~
+pair_coeff    4    9 lj/cut/coul/long     0.041076     3.500000  # C4C C2C ~
+pair_coeff    4   10 lj/cut/coul/long     0.019583     2.910326  # C4C HCC ~
+pair_coeff    4   11 lj/cut/coul/long     0.056155     3.618011  # C4C P ~
+pair_coeff    4   12 lj/cut/coul/long     0.031011     3.304542  # C4C FP ~
+pair_coeff    4   13 lj/cut/coul/long     0.034733     2.727820  # C4C Li
+pair_coeff    5    5 lj/cut/coul/long     0.014516     2.420000  # HCD HCD ~
+pair_coeff    5    6 lj/cut/coul/long     0.024700     3.012474  # HCD COC ~
+pair_coeff    5    7 lj/cut/coul/long     0.034931     2.676416  # HCD OCC ~
+pair_coeff    5    8 lj/cut/coul/long     0.031429     2.694439  # HCD OSC ~
+pair_coeff    5    9 lj/cut/coul/long     0.019583     2.910326  # HCD C2C ~
+pair_coeff    5   10 lj/cut/coul/long     0.009336     2.420000  # HCD HCC ~
+pair_coeff    5   11 lj/cut/coul/long     0.026771     3.008455  # HCD P ~
+pair_coeff    5   12 lj/cut/coul/long     0.014784     2.747799  # HCD FP ~
+pair_coeff    5   13 lj/cut/coul/long     0.016559     2.268242  # HCD Li
+pair_coeff    6    6 lj/cut/coul/long     0.048162     3.750000  # COC COC ~
+pair_coeff    6    7 lj/cut/coul/long     0.068112     3.331666  # COC OCC ~
+pair_coeff    6    8 lj/cut/coul/long     0.061283     3.354102  # COC OSC ~
+pair_coeff    6    9 lj/cut/coul/long     0.038184     3.622844  # COC C2C ~
+pair_coeff    6   10 lj/cut/coul/long     0.018204     3.012474  # COC HCC ~
+pair_coeff    6   11 lj/cut/coul/long     0.054656     3.744997  # COC P ~
+pair_coeff    6   12 lj/cut/coul/long     0.030183     3.420526  # COC FP ~
+pair_coeff    6   13 lj/cut/coul/long     0.043810     2.823562  # COC Li
+pair_coeff    7    7 lj/cut/coul/long     0.096325     2.960000  # OCC OCC ~
+pair_coeff    7    8 lj/cut/coul/long     0.086666     2.979933  # OCC OSC ~
+pair_coeff    7    9 lj/cut/coul/long     0.054001     3.218695  # OCC C2C ~
+pair_coeff    7   10 lj/cut/coul/long     0.025744     2.676416  # OCC HCC ~
+pair_coeff    7   11 lj/cut/coul/long     0.077295     3.327221  # OCC P ~
+pair_coeff    7   12 lj/cut/coul/long     0.042686     3.038947  # OCC FP ~
+pair_coeff    7   13 lj/cut/coul/long     0.061957     2.508577  # OCC Li
+pair_coeff    8    8 lj/cut/coul/long     0.077977     3.000000  # OSC OSC ~
+pair_coeff    8    9 lj/cut/coul/long     0.048586     3.240370  # OSC C2C ~
+pair_coeff    8   10 lj/cut/coul/long     0.023163     2.694439  # OSC HCC ~
+pair_coeff    8   11 lj/cut/coul/long     0.069545     3.349627  # OSC P ~
+pair_coeff    8   12 lj/cut/coul/long     0.038406     3.059412  # OSC FP ~
+pair_coeff    8   13 lj/cut/coul/long     0.055745     2.525470  # OSC Li
+pair_coeff    9    9 lj/cut/coul/long     0.030273     3.500000  # C2C C2C ~
+pair_coeff    9   10 lj/cut/coul/long     0.014432     2.910326  # C2C HCC ~
+pair_coeff    9   11 lj/cut/coul/long     0.043332     3.618011  # C2C P ~
+pair_coeff    9   12 lj/cut/coul/long     0.023930     3.304542  # C2C FP ~
+pair_coeff    9   13 lj/cut/coul/long     0.034733     2.727820  # C2C Li
+pair_coeff   10   10 lj/cut/coul/long     0.006880     2.420000  # HCC HCC ~
+pair_coeff   10   11 lj/cut/coul/long     0.020658     3.008455  # HCC P ~
+pair_coeff   10   12 lj/cut/coul/long     0.011408     2.747799  # HCC FP ~
+pair_coeff   10   13 lj/cut/coul/long     0.016559     2.268242  # HCC Li
+pair_coeff   11   11 lj/cut/coul/long     0.200000     3.740000  # P P
+pair_coeff   11   12 lj/cut/coul/long     0.110448     3.415963  # P FP
+pair_coeff   11   13 lj/cut/coul/long     0.060463     2.819794  # P Li
+pair_coeff   12   12 lj/cut/coul/long     0.060994     3.120000  # FP FP
+pair_coeff   12   13 lj/cut/coul/long     0.033390     2.575484  # FP Li
+pair_coeff   13   13 lj/cut/coul/long     0.018279     2.126000  # Li Li

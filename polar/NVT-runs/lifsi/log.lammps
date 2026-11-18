@@ -1,0 +1,388 @@
+LAMMPS (30 Sep 2026 - Development - patch_30Sep2026-942-gc1ae5ecf25)
+  using 2 OpenMP thread(s) per MPI task
+package omp 2
+using multi-threaded neighbor list subroutines
+# 50 ns production NVT run (Drude polarisable model)
+# Continues from data.nvt_start.lmp (box rescaled to the averaged NPT volume)
+
+units real
+boundary p p p
+
+atom_style full
+bond_style harmonic
+angle_style harmonic
+dihedral_style opls
+
+special_bonds lj/coul 0.0 0.0 0.5
+
+pair_style hybrid/overlay lj/cut/coul/long 12.0 12.0 coul/long/cs 12.0 coul/tt 4 12.0 thole 2.600 12.0
+pair_modify tail yes
+
+# start from the rescaled end-of-equilibration state (includes velocities)
+read_data data.nvt_start.lmp extra/special/per/atom 1
+Reading data file ...
+  orthogonal box = (0.290819 0.290819 0.290819) to (47.709181 47.709181 47.709181)
+  2 by 2 by 2 MPI processor grid
+  reading atoms ...
+  9984 atoms
+  reading velocities ...
+  9984 velocities
+  scanning bonds ...
+  2 = max bonds/atom
+  scanning angles ...
+  6 = max angles/atom
+  scanning dihedrals ...
+  12 = max dihedrals/atom
+  orthogonal box = (0.290819 0.290819 0.290819) to (47.709181 47.709181 47.709181)
+  2 by 2 by 2 MPI processor grid
+  reading bonds ...
+  9507 bonds
+  reading angles ...
+  14499 angles
+  reading dihedrals ...
+  13287 dihedrals
+Finding 1-2 1-3 1-4 neighbors ...
+  special bond factors lj:    0        0        0.5     
+  special bond factors coul:  0        0        0.5     
+     5 = max # of 1-2 neighbors
+     8 = max # of 1-3 neighbors
+    14 = max # of 1-4 neighbors
+    18 = max # of special neighbors
+  special bonds CPU = 0.001 seconds
+  read_data CPU = 0.080 seconds
+
+# pair coefficients are not written by write_data for hybrid/overlay, so re-include them
+include pair-drude.lmp
+# interactions involving Drude particles
+pair_coeff    *  16* coul/long/cs
+# Thole dipole-dipole damping if more than 1 Drude per molecule
+pair_coeff   11   11 thole   0.625
+pair_coeff   11   12 thole   0.985
+pair_coeff   11   13 thole   1.030
+pair_coeff   11   14 thole   0.846
+pair_coeff   11   15 thole   0.141
+pair_coeff   11   16 thole   0.625
+pair_coeff   11   17 thole   0.985
+pair_coeff   11   18 thole   1.030
+pair_coeff   11   19 thole   0.846
+pair_coeff   11   20 thole   0.141
+pair_coeff   12   12 thole   1.553
+pair_coeff   12   13 thole   1.624
+pair_coeff   12   14 thole   1.333
+pair_coeff   12   15 thole   0.223
+pair_coeff   12   16 thole   0.985
+pair_coeff   12   17 thole   1.553
+pair_coeff   12   18 thole   1.624
+pair_coeff   12   19 thole   1.333
+pair_coeff   12   20 thole   0.223
+pair_coeff   13   13 thole   1.698
+pair_coeff   13   14 thole   1.394
+pair_coeff   13   15 thole   0.233
+pair_coeff   13   16 thole   1.030
+pair_coeff   13   17 thole   1.624
+pair_coeff   13   18 thole   1.698
+pair_coeff   13   19 thole   1.394
+pair_coeff   13   20 thole   0.233
+pair_coeff   14   14 thole   1.144
+pair_coeff   14   15 thole   0.191
+pair_coeff   14   16 thole   0.846
+pair_coeff   14   17 thole   1.333
+pair_coeff   14   18 thole   1.394
+pair_coeff   14   19 thole   1.144
+pair_coeff   14   20 thole   0.191
+pair_coeff   15   15 thole   0.032
+pair_coeff   15   16 thole   0.141
+pair_coeff   15   17 thole   0.223
+pair_coeff   15   18 thole   0.233
+pair_coeff   15   19 thole   0.191
+pair_coeff   15   20 thole   0.032
+pair_coeff   16   16 thole   0.625
+pair_coeff   16   17 thole   0.985
+pair_coeff   16   18 thole   1.030
+pair_coeff   16   19 thole   0.846
+pair_coeff   16   20 thole   0.141
+pair_coeff   17   17 thole   1.553
+pair_coeff   17   18 thole   1.624
+pair_coeff   17   19 thole   1.333
+pair_coeff   17   20 thole   0.223
+pair_coeff   18   18 thole   1.698
+pair_coeff   18   19 thole   1.394
+pair_coeff   18   20 thole   0.233
+pair_coeff   19   19 thole   1.144
+pair_coeff   19   20 thole   0.191
+pair_coeff   20   20 thole   0.032
+include pair-sc.lmp
+pair_coeff    1    1 lj/cut/coul/long     0.105000     3.750000  # COD COD
+pair_coeff    1    2 lj/cut/coul/long     0.148492     3.331666  # COD OCD
+pair_coeff    1    3 lj/cut/coul/long     0.133604     3.354102  # COD OSD
+pair_coeff    1    4 lj/cut/coul/long     0.083246     3.622844  # COD C4C
+pair_coeff    1    5 lj/cut/coul/long     0.039686     3.012474  # COD HCD
+pair_coeff    1    6 lj/cut/coul/long     0.105000     3.750000  # COD COC
+pair_coeff    1    7 lj/cut/coul/long     0.148492     3.331666  # COD OCC
+pair_coeff    1    8 lj/cut/coul/long     0.133604     3.354102  # COD OSC
+pair_coeff    1    9 lj/cut/coul/long     0.083246     3.622844  # COD C2C
+pair_coeff    1   10 lj/cut/coul/long     0.039686     3.012474  # COD HCC
+pair_coeff    1   11 lj/cut/coul/long     0.080059     3.419430  # COD FSI
+pair_coeff    1   12 lj/cut/coul/long     0.162019     3.648630  # COD SBT
+pair_coeff    1   13 lj/cut/coul/long     0.133604     3.491060  # COD NBT
+pair_coeff    1   14 lj/cut/coul/long     0.144962     3.436932  # COD OBT
+pair_coeff    1   15 lj/cut/coul/long     0.043810     2.823562  # COD Li
+pair_coeff    2    2 lj/cut/coul/long     0.210000     2.960000  # OCD OCD
+pair_coeff    2    3 lj/cut/coul/long     0.188944     2.979933  # OCD OSD
+pair_coeff    2    4 lj/cut/coul/long     0.117728     3.218695  # OCD C4C
+pair_coeff    2    5 lj/cut/coul/long     0.056125     2.676416  # OCD HCD
+pair_coeff    2    6 lj/cut/coul/long     0.148492     3.331666  # OCD COC
+pair_coeff    2    7 lj/cut/coul/long     0.210000     2.960000  # OCD OCC
+pair_coeff    2    8 lj/cut/coul/long     0.188944     2.979933  # OCD OSC
+pair_coeff    2    9 lj/cut/coul/long     0.117728     3.218695  # OCD C2C
+pair_coeff    2   10 lj/cut/coul/long     0.056125     2.676416  # OCD HCC
+pair_coeff    2   11 lj/cut/coul/long     0.113220     3.037973  # OCD FSI
+pair_coeff    2   12 lj/cut/coul/long     0.229129     3.241605  # OCD SBT
+pair_coeff    2   13 lj/cut/coul/long     0.188944     3.101612  # OCD NBT
+pair_coeff    2   14 lj/cut/coul/long     0.205008     3.053523  # OCD OBT
+pair_coeff    2   15 lj/cut/coul/long     0.061957     2.508577  # OCD Li
+pair_coeff    3    3 lj/cut/coul/long     0.170000     3.000000  # OSD OSD
+pair_coeff    3    4 lj/cut/coul/long     0.105924     3.240370  # OSD C4C
+pair_coeff    3    5 lj/cut/coul/long     0.050498     2.694439  # OSD HCD
+pair_coeff    3    6 lj/cut/coul/long     0.133604     3.354102  # OSD COC
+pair_coeff    3    7 lj/cut/coul/long     0.188944     2.979933  # OSD OCC
+pair_coeff    3    8 lj/cut/coul/long     0.170000     3.000000  # OSD OSC
+pair_coeff    3    9 lj/cut/coul/long     0.105924     3.240370  # OSD C2C
+pair_coeff    3   10 lj/cut/coul/long     0.050498     2.694439  # OSD HCC
+pair_coeff    3   11 lj/cut/coul/long     0.101868     3.058431  # OSD FSI
+pair_coeff    3   12 lj/cut/coul/long     0.206155     3.263434  # OSD SBT
+pair_coeff    3   13 lj/cut/coul/long     0.170000     3.122499  # OSD NBT
+pair_coeff    3   14 lj/cut/coul/long     0.184453     3.074085  # OSD OBT
+pair_coeff    3   15 lj/cut/coul/long     0.055745     2.525470  # OSD Li
+pair_coeff    4    4 lj/cut/coul/long     0.065999     3.500000  # C4C C4C
+pair_coeff    4    5 lj/cut/coul/long     0.031464     2.910326  # C4C HCD
+pair_coeff    4    6 lj/cut/coul/long     0.083246     3.622844  # C4C COC
+pair_coeff    4    7 lj/cut/coul/long     0.117728     3.218695  # C4C OCC
+pair_coeff    4    8 lj/cut/coul/long     0.105924     3.240370  # C4C OSC
+pair_coeff    4    9 lj/cut/coul/long     0.065999     3.500000  # C4C C2C
+pair_coeff    4   10 lj/cut/coul/long     0.031464     2.910326  # C4C HCC
+pair_coeff    4   11 lj/cut/coul/long     0.063472     3.303483  # C4C FSI
+pair_coeff    4   12 lj/cut/coul/long     0.128451     3.524911  # C4C SBT
+pair_coeff    4   13 lj/cut/coul/long     0.105924     3.372684  # C4C NBT
+pair_coeff    4   14 lj/cut/coul/long     0.114929     3.320392  # C4C OBT
+pair_coeff    4   15 lj/cut/coul/long     0.034733     2.727820  # C4C Li
+pair_coeff    5    5 lj/cut/coul/long     0.015000     2.420000  # HCD HCD
+pair_coeff    5    6 lj/cut/coul/long     0.039686     3.012474  # HCD COC
+pair_coeff    5    7 lj/cut/coul/long     0.056125     2.676416  # HCD OCC
+pair_coeff    5    8 lj/cut/coul/long     0.050498     2.694439  # HCD OSC
+pair_coeff    5    9 lj/cut/coul/long     0.031464     2.910326  # HCD C2C
+pair_coeff    5   10 lj/cut/coul/long     0.015000     2.420000  # HCD HCC
+pair_coeff    5   11 lj/cut/coul/long     0.030259     2.746918  # HCD FSI
+pair_coeff    5   12 lj/cut/coul/long     0.061237     2.931041  # HCD SBT
+pair_coeff    5   13 lj/cut/coul/long     0.050498     2.804461  # HCD NBT
+pair_coeff    5   14 lj/cut/coul/long     0.054791     2.760978  # HCD OBT
+pair_coeff    5   15 lj/cut/coul/long     0.016559     2.268242  # HCD Li
+pair_coeff    6    6 lj/cut/coul/long     0.105000     3.750000  # COC COC
+pair_coeff    6    7 lj/cut/coul/long     0.148492     3.331666  # COC OCC
+pair_coeff    6    8 lj/cut/coul/long     0.133604     3.354102  # COC OSC
+pair_coeff    6    9 lj/cut/coul/long     0.083246     3.622844  # COC C2C
+pair_coeff    6   10 lj/cut/coul/long     0.039686     3.012474  # COC HCC
+pair_coeff    6   11 lj/cut/coul/long     0.080059     3.419430  # COC FSI
+pair_coeff    6   12 lj/cut/coul/long     0.162019     3.648630  # COC SBT
+pair_coeff    6   13 lj/cut/coul/long     0.133604     3.491060  # COC NBT
+pair_coeff    6   14 lj/cut/coul/long     0.144962     3.436932  # COC OBT
+pair_coeff    6   15 lj/cut/coul/long     0.043810     2.823562  # COC Li
+pair_coeff    7    7 lj/cut/coul/long     0.210000     2.960000  # OCC OCC
+pair_coeff    7    8 lj/cut/coul/long     0.188944     2.979933  # OCC OSC
+pair_coeff    7    9 lj/cut/coul/long     0.117728     3.218695  # OCC C2C
+pair_coeff    7   10 lj/cut/coul/long     0.056125     2.676416  # OCC HCC
+pair_coeff    7   11 lj/cut/coul/long     0.113220     3.037973  # OCC FSI
+pair_coeff    7   12 lj/cut/coul/long     0.229129     3.241605  # OCC SBT
+pair_coeff    7   13 lj/cut/coul/long     0.188944     3.101612  # OCC NBT
+pair_coeff    7   14 lj/cut/coul/long     0.205008     3.053523  # OCC OBT
+pair_coeff    7   15 lj/cut/coul/long     0.061957     2.508577  # OCC Li
+pair_coeff    8    8 lj/cut/coul/long     0.170000     3.000000  # OSC OSC
+pair_coeff    8    9 lj/cut/coul/long     0.105924     3.240370  # OSC C2C
+pair_coeff    8   10 lj/cut/coul/long     0.050498     2.694439  # OSC HCC
+pair_coeff    8   11 lj/cut/coul/long     0.101868     3.058431  # OSC FSI
+pair_coeff    8   12 lj/cut/coul/long     0.206155     3.263434  # OSC SBT
+pair_coeff    8   13 lj/cut/coul/long     0.170000     3.122499  # OSC NBT
+pair_coeff    8   14 lj/cut/coul/long     0.184453     3.074085  # OSC OBT
+pair_coeff    8   15 lj/cut/coul/long     0.055745     2.525470  # OSC Li
+pair_coeff    9    9 lj/cut/coul/long     0.065999     3.500000  # C2C C2C
+pair_coeff    9   10 lj/cut/coul/long     0.031464     2.910326  # C2C HCC
+pair_coeff    9   11 lj/cut/coul/long     0.063472     3.303483  # C2C FSI
+pair_coeff    9   12 lj/cut/coul/long     0.128451     3.524911  # C2C SBT
+pair_coeff    9   13 lj/cut/coul/long     0.105924     3.372684  # C2C NBT
+pair_coeff    9   14 lj/cut/coul/long     0.114929     3.320392  # C2C OBT
+pair_coeff    9   15 lj/cut/coul/long     0.034733     2.727820  # C2C Li
+pair_coeff   10   10 lj/cut/coul/long     0.015000     2.420000  # HCC HCC
+pair_coeff   10   11 lj/cut/coul/long     0.030259     2.746918  # HCC FSI
+pair_coeff   10   12 lj/cut/coul/long     0.061237     2.931041  # HCC SBT
+pair_coeff   10   13 lj/cut/coul/long     0.050498     2.804461  # HCC NBT
+pair_coeff   10   14 lj/cut/coul/long     0.054791     2.760978  # HCC OBT
+pair_coeff   10   15 lj/cut/coul/long     0.016559     2.268242  # HCC Li
+pair_coeff   11   11 lj/cut/coul/long     0.061042     3.118000  # FSI FSI
+pair_coeff   11   12 lj/cut/coul/long     0.123533     3.326996  # FSI SBT
+pair_coeff   11   13 lj/cut/coul/long     0.101868     3.183316  # FSI NBT
+pair_coeff   11   14 lj/cut/coul/long     0.110529     3.133959  # FSI OBT
+pair_coeff   11   15 lj/cut/coul/long     0.033404     2.574659  # FSI Li
+pair_coeff   12   12 lj/cut/coul/long     0.250000     3.550000  # SBT SBT
+pair_coeff   12   13 lj/cut/coul/long     0.206155     3.396690  # SBT NBT
+pair_coeff   12   14 lj/cut/coul/long     0.223682     3.344025  # SBT OBT
+pair_coeff   12   15 lj/cut/coul/long     0.067600     2.747235  # SBT Li
+pair_coeff   13   13 lj/cut/coul/long     0.170000     3.250000  # NBT NBT
+pair_coeff   13   14 lj/cut/coul/long     0.184453     3.199609  # NBT OBT
+pair_coeff   13   15 lj/cut/coul/long     0.055745     2.628593  # NBT Li
+pair_coeff   14   14 lj/cut/coul/long     0.200134     3.150000  # OBT OBT
+pair_coeff   14   15 lj/cut/coul/long     0.060484     2.587837  # OBT Li
+pair_coeff   15   15 lj/cut/coul/long     0.018279     2.126000  # Li Li
+include pair-tt.lmp
+# Tang-Toennies charge-dipole damping
+pair_coeff   11   15 coul/tt 4.5 1.0
+pair_coeff   12   15 coul/tt 4.5 1.0
+pair_coeff   13   15 coul/tt 4.5 1.0
+pair_coeff   14   15 coul/tt 4.5 1.0
+pair_coeff   15   15 coul/tt 4.5 1.0
+pair_coeff   15  16* coul/tt 4.5 1.0
+
+kspace_style pppm 1.0e-4
+
+group ATOMS type 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+9384 atoms in group ATOMS
+group CORES type 11 12 13 14 15
+600 atoms in group CORES
+group DRUDES type 16 17 18 19 20
+600 atoms in group DRUDES
+
+fix DRUDE all drude N N N N N N N N N N C C C C C D D D D D
+
+comm_modify vel yes
+
+neighbor 2.0 bin
+
+timestep 1.0
+
+reset_timestep 0
+
+variable TK equal 298.15
+variable TDRUDE equal 1.0
+
+# NVT dual-thermostat (COM at TK, Drude relative motion at TDRUDE), same damping as equilibration
+fix TSTAT all tgnvt/drude temp ${TK} ${TK} 100 ${TDRUDE} 20
+fix TSTAT all tgnvt/drude temp 298.15 ${TK} 100 ${TDRUDE} 20
+fix TSTAT all tgnvt/drude temp 298.15 298.15 100 ${TDRUDE} 20
+fix TSTAT all tgnvt/drude temp 298.15 298.15 100 1 20
+
+# separate COM / Drude-relative temperatures for monitoring
+compute TDR all temp/drude
+
+# fix ICECUBE all momentum 1000 linear 1 1 1
+
+thermo 1000
+thermo_style custom step cpu etotal ke pe evdwl ecoul elong temp press vol density c_TDR[1] c_TDR[2]
+
+dump TRAJ all custom 1000 dump.nvt.lammpstrj id mol type element q xu yu zu
+dump_modify TRAJ element COD OCD OSD C4C HCD COC OCC OSC C2C HCC FSI SBT NBT OBT Li FSId SBTd NBTd OBTd Lid
+
+# separate restart names so the equilibration restarts are not overwritten
+restart 250000 restart_nvt1.lmp restart_nvt2.lmp
+
+run 5000
+PPPM initialization ...
+  using 12-bit tables for long-range coulomb
+  G vector (1/distance) = 0.23101305
+  grid = 24 24 24
+  stencil order = 5
+  estimated absolute RMS force accuracy = 0.019857403
+  estimated relative force accuracy = 5.9799979e-05
+  using double precision KISS FFT
+  3d grid and FFT values/proc = 6859 1728
+Generated 0 of 190 mixed pair_coeff terms from geometric mixing rule
+Hybrid pair style last /omp style thole
+Last active /omp style is kspace_style pppm/omp
+Rebuild special list taking Drude particles into account
+Old max number of 1-2 to 1-4 neighbors: 17
+New max number of 1-2 to 1-4 neighbors: 17 (+0)
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 14
+  ghost atom cutoff = 14
+  binsize = 7, bins = 7 7 7
+  5 neighbor lists, perpetual/occasional/extra = 5 0 0
+  (1) pair lj/cut/coul/long, perpetual, skip from (5)
+      attributes: half, newton on, omp
+      pair build: skip/omp
+      stencil: none
+      bin: none
+  (2) pair coul/long/cs, perpetual, skip from (5)
+      attributes: half, newton on, omp
+      pair build: skip/omp
+      stencil: none
+      bin: none
+  (3) pair coul/tt, perpetual, skip from (5)
+      attributes: half, newton on, omp
+      pair build: skip/omp
+      stencil: none
+      bin: none
+  (4) pair thole, perpetual, skip from (5)
+      attributes: half, newton on, omp
+      pair build: skip/omp
+      stencil: none
+      bin: none
+  (5) neighbor class addition, perpetual
+      attributes: half, newton on, omp
+      pair build: half/bin/newton/omp
+      stencil: half/bin/3d
+      bin: standard
+TGNHC thermostat for Drude model
+  DOFs of molecules, atoms and dipoles: 2778.0 25371.0 1800.0
+Per MPI rank memory allocation (min/avg/max) = 23.85 | 24.18 | 24.61 Mbytes
+   Step          CPU           TotEng         KinEng         PotEng         E_vdwl         E_coul         E_long          Temp          Press          Volume        Density        c_TDR[1]       c_TDR[2]   
+         0   0             -17060.089      8390.0979     -25450.186     -6917.9354      197670.25     -224873.54      281.94971     -2446.8643      106620.24      1.2928197      299.88312      1.0013337    
+      1000   4.4599699     -17117.327      8346.6255     -25463.952     -6838.8429      197641.89     -224872.93      280.48882     -1351.7095      106620.24      1.2928197      298.32839      1.0108553    
+      2000   8.8699503     -17063.412      8266.4914     -25329.904     -6900.1793      197702.12     -224873.82      277.79591     -624.00411      106620.24      1.2928197      295.46785      0.94917256   
+      3000   13.281944     -17165.712      8235.5949     -25401.307     -6794.0246      197666.81     -224862.77      276.75763     -404.14731      106620.24      1.2928197      294.36061      0.98574481   
+      4000   17.65817      -16983.013      8428.5806     -25411.594     -6760.4851      197633.65     -224873.35      283.24293      837.29964      106620.24      1.2928197      301.25762      1.0216603    
+      5000   22.022063     -17209.297      8283.8356     -25493.133     -6750.6414      197575.65     -224871.66      278.37876     -200.25749      106620.24      1.2928197      296.08596      0.9741992    
+Loop time of 22.0233 on 16 procs for 5000 steps with 9984 atoms
+
+Performance: 19.616 ns/day, 1.224 hours/ns, 227.032 timesteps/s, 2.267 Matom-step/s
+195.9% CPU use with 8 MPI tasks x 2 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 11.182     | 11.994     | 12.798     |  13.9 | 54.46
+Bond    | 0.53122    | 0.54212    | 0.5574     |   1.1 |  2.46
+Kspace  | 4.9063     | 5.6964     | 6.5012     |  19.9 | 25.87
+Neigh   | 1.6334     | 1.634      | 1.6344     |   0.0 |  7.42
+Comm    | 1.388      | 1.4089     | 1.4296     |   1.0 |  6.40
+Output  | 0.0051259  | 0.0056944  | 0.0062654  |   0.5 |  0.03
+Modify  | 0.6934     | 0.70059    | 0.70465    |   0.5 |  3.18
+Other   |            | 0.04199    |            |       |  0.19
+
+Nlocal:           1248 ave        1302 max        1217 min
+Histogram: 2 2 0 1 0 1 1 0 0 1
+Nghost:        11705.4 ave       11801 max       11588 min
+Histogram: 1 0 1 2 0 0 0 0 3 1
+Neighs:              0 ave           0 max           0 min
+Histogram: 8 0 0 0 0 0 0 0 0 0
+
+Total # of neighbors = 0
+Ave neighs/atom = 0
+Ave special neighs/atom = 7.8317308
+Neighbor list builds = 180
+Dangerous builds = 0
+
+write_data data.nvt_test.lmp
+System init for write_data ...
+PPPM initialization ...
+  using 12-bit tables for long-range coulomb
+  G vector (1/distance) = 0.23101305
+  grid = 24 24 24
+  stencil order = 5
+  estimated absolute RMS force accuracy = 0.019857403
+  estimated relative force accuracy = 5.9799979e-05
+  using double precision KISS FFT
+  3d grid and FFT values/proc = 6859 1728
+Generated 0 of 190 mixed pair_coeff terms from geometric mixing rule
+Hybrid pair style last /omp style thole
+Last active /omp style is kspace_style pppm/omp
+Total wall time: 0:00:22

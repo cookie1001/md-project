@@ -45,6 +45,16 @@ coordination_ec and coordination_dmc -- the experiment-derived fraction. This ra
 sensitive to cutoff and concentration than the absolute CNs. Every CN line also states the
 cutoff it was computed with.
 
+Cutoff bin width (optional): the solvation cutoffs are the first troughs of the Li-X g(r), which
+uses 100 bins over 0-10 A by default (0.1 A steps, so a cutoff can only move in 0.1 A increments).
+--rdf-nbins N is passed straight to solvation_analysis as the RDF bin count (e.g. 500 = 0.02 A).
+Nothing else changes: solvation_analysis' own kernel still finds the trough and the CN is still
+counted from raw distances within it. Its smoothing is a Gaussian of fixed std 1.1 BINS, so it
+narrows with finer bins; check the cutoffs and g(r) plots, especially the sparse Li-anion RDF.
+Applies to both solvation_analysis runs. --plot-trough (optional) also saves, per solvent,
+solvation_analysis' own diagnostic plot of the specific-atom run (raw RDF, the smoothed RDF its trough
+finder actually searched, all peaks/troughs found) with the chosen cutoff marked.
+
 Whole-molecule comparison (extra section): solvation_analysis is run a SECOND time with
 every atom of each coordinating molecule (byres on --ec-sel/--dmc-sel/--anion-sel) in the
 solvent group instead of just the specific coordinating atoms. Cutoffs, CNs and Li-X g(r)
@@ -86,6 +96,9 @@ from md_common import (load_trajectory, compute_msd, fit_D, density_gcm3, report
 
 KB = 1.380649e-23        # J/K
 XI_CUBIC = 2.837297      # Yeh-Hummer constant, cubic periodic box
+
+RDF_RANGE_A = 10.0       # Li-X g(r) range (A)
+RDF_NBINS_DEFAULT = 100  # 0.1 A bins, the original behaviour
 
 
 def yeh_hummer_shift(T, eta_Pas, L_m):
@@ -132,11 +145,23 @@ def main():
     ap.add_argument("--drift", action="store_true",
                     help="remove whole-system centre-of-mass drift from every frame before computing MSDs (needs unwrapped coordinates)")
     ap.add_argument("--stride", type=int, default=1, help="stride for frames to load into memory (default 1 = all frames)")
+    ap.add_argument("--rdf-nbins", type=int, default=RDF_NBINS_DEFAULT,
+                    help=f"number of bins for the Li-X g(r) used to find the solvation cutoffs, over 0-{RDF_RANGE_A:g} A "
+                         f"(default {RDF_NBINS_DEFAULT} = 0.1 A bins). Passed straight to solvation_analysis; a larger value "
+                         f"(e.g. 500 = 0.02 A) removes the 0.1 A steps in the cutoff")
+    ap.add_argument("--plot-trough", action="store_true",
+                    help="also save solvation_analysis' own trough-finding diagnostic plot per solvent (raw RDF, the smoothed RDF "
+                         "it searched, peaks/troughs, chosen cutoff) as <out>_rdf_trough_<solvent>.png")
     ap.add_argument("--ref", default=str(Path(__file__).with_name("reference_data.json")))
     ap.add_argument("--out", default="msd.png")
     args = ap.parse_args()
 
     ref = json.load(open(args.ref))[args.salt]
+
+    if args.rdf_nbins < 20:
+        raise SystemExit(f"--rdf-nbins must be >= 20, got {args.rdf_nbins}")
+    rdf_init_kwargs = {"norm": "rdf", "range": (0.0, RDF_RANGE_A), "nbins": args.rdf_nbins}
+    print(f"RDF bins for cutoffs: {args.rdf_nbins} over 0-{RDF_RANGE_A:g} A ({RDF_RANGE_A / args.rdf_nbins:.3f} A/bin)")
 
     u, cations, anions = load_trajectory(
         args.dump, args.data, args.cation_sel, args.anion_sel,
@@ -236,7 +261,7 @@ def main():
         {"EC": ec_coord, "DMC": dmc_coord, anion_label: anion_coord},
         solute_name="Li",
         kernel_kwargs={"default": 3.0, "failure_behavior": "warn"},
-        rdf_init_kwargs={"norm": "rdf", "range": (0.0, 10.0), "nbins": 100},
+        rdf_init_kwargs=dict(rdf_init_kwargs),
     )
     solute.run()
 
@@ -285,6 +310,19 @@ def main():
         plt.close()
     print(f"RDF/cutoff plots saved to {rdf_out}_<solvent>.png")
 
+    if args.plot_trough:
+        from solvation_analysis.rdf_parser import plot_scipy_find_peaks_troughs
+        for name in solute.solvents:
+            bins, g = solute.rdf_data["Li"][name]
+            fig, ax = plot_scipy_find_peaks_troughs(bins, g)
+            ax.axvline(solute.radii[name], color="k", ls="--", label=f"cutoff = {solute.radii[name]:.2f} A")
+            ax.set_title(f"Li-{name}: RDF as searched for the trough")
+            ax.legend()
+            fig.tight_layout()
+            fig.savefig(f"{rdf_out}_trough_{name}.png", dpi=140)
+            plt.close(fig)
+        print(f"Trough-finding diagnostics saved to {rdf_out}_trough_<solvent>.png")
+
     # --- whole-molecule vs specific-atom comparison ---
     # Same solvation_analysis run, but with every atom of each coordinating molecule in the
     # solvent group. Similar cutoffs/CNs/RDFs => the chosen coordinating atom captures the shell.
@@ -296,7 +334,7 @@ def main():
         {"EC": ec_mol, "DMC": dmc_mol, anion_label: anion_mol},
         solute_name="Li",
         kernel_kwargs={"default": 3.0, "failure_behavior": "warn"},
-        rdf_init_kwargs={"norm": "rdf", "range": (0.0, 10.0), "nbins": 100},
+        rdf_init_kwargs=dict(rdf_init_kwargs),
     )
     solute_mol.run()
     coord_mol = solute_mol.coordination.coordination_numbers
