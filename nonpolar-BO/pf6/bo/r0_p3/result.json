@@ -1,0 +1,57 @@
+{
+ "label": "r0_p3",
+ "machine": "PGR9X3D50T",
+ "seed": 1,
+ "salt": "pf6",
+ "when": "2026-11-19T14:10:34",
+ "dump": "dump.lammpstrj",
+ "start_step": 500000,
+ "stride": 1,
+ "n_frames": 2001,
+ "rdf_nbins": 100,
+ "cutoff_max": 5.0,
+ "params": {
+  "salt": "pf6",
+  "q_scale": 0.754,
+  "q_multiplier": 0.754,
+  "sigma_li_oec": 2.176,
+  "sigma_li_odmc": 2.192,
+  "geometric_sigma": {
+   "sigma_li_oec": 2.508577286032862,
+   "sigma_li_odmc": 2.508577286032862
+  },
+  "net_charge": -9.947598300641403e-14,
+  "data": "data.lmp",
+  "in_lmp": "pair.lmp"
+ },
+ "observables": {
+  "density": 1.2669615530726694,
+  "density_drift_pct": 0.06282236631185403,
+  "cn_ec": 3.053406630018324,
+  "cn_dmc": 0.9620606363484924,
+  "cn_anion": 0.01639180409795102,
+  "f_ec": 0.7604112865253257
+ },
+ "cutoffs": {
+  "EC": 2.6500000000000004,
+  "DMC": 2.6500000000000004,
+  "ANION": 3.0
+ },
+ "cutoff_fallback": {
+  "EC": false,
+  "DMC": false,
+  "ANION": true
+ },
+ "warnings": [
+  "No solvation shell detected."
+ ],
+ "theta_terms": {
+  "f_ec": 0.7604112865253257,
+  "t_density": 11.692735583089522,
+  "t_fec": 3.2072947220404564,
+  "t_cn_ec": 0.15476877654237436,
+  "t_cn_dmc": 0.040938123860435854,
+  "theta": 15.095737205532789
+ },
+ "objective_hash": "d9ed2e9287"
+}

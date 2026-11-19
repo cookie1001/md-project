@@ -9,7 +9,7 @@ settings, 100 bins) -- if one falls back to the 3.0 A default it is flagged, not
     python analyse_run.py dump.lammpstrj --data data.lmp --salt pf6 --config bo_config.json \
         --cation-sel "type 9" --anion-sel "type 7" --anion-coord-sel "type 8" \
         --ec-sel "type 6" --dmc-sel "type 4" --o-sel "type 2 or type 10" \
-        --start-step 1000000 --stride 1 --params-json params.inc.json --label r1_p3 > analysis.txt
+        --start-step 1000000 --stride 1 [--cutoff-max 5.0] --params-json params.inc.json --label r1_p3 > analysis.txt
 
 --o-sel is the union of the EC- and DMC-carbonyl O types (each solvent's own O is picked via
 byres on --ec-sel/--dmc-sel, as in baseline.py). --start-step drops equilibration (e.g. last 4 ns
@@ -34,6 +34,9 @@ ap.add_argument("--o-sel", required=True)
 ap.add_argument("--start-step", type=int, default=0); ap.add_argument("--stride", type=int, default=1)
 ap.add_argument("--dedupe", action="store_true")
 ap.add_argument("--rdf-nbins", type=int, default=RDF_NBINS)
+ap.add_argument("--cutoff-max", type=float, default=4.0,
+                help="upper edge (A) of the window solvation_analysis searches for the first trough; library default 4.0. "
+                     "A trough at/above it is rejected and the cutoff falls back to 3.0 -- raise (e.g. 5.0) if the real minimum is out there")
 ap.add_argument("--params-json", default=None, help="params.inc.json from render_params.py")
 ap.add_argument("--label", default=""); ap.add_argument("--machine", default=socket.gethostname())
 ap.add_argument("--seed", type=int, default=None, help="velocity SEED used (record only)")
@@ -64,7 +67,7 @@ with warnings.catch_warnings(record=True) as wlist:
     warnings.simplefilter("always")
     solute = Solute.from_atoms(
         cations, {"EC": ec_coord, "DMC": dmc_coord, "ANION": an_coord}, solute_name="Li",
-        kernel_kwargs={"default": FALLBACK, "failure_behavior": "warn"},
+        kernel_kwargs={"default": FALLBACK, "failure_behavior": "warn", "cutoff_region": (1.5, a.cutoff_max)},
         rdf_init_kwargs={"norm": "rdf", "range": (0.0, RDF_RANGE_A), "nbins": a.rdf_nbins})
     solute.run()
 warn_txt = sorted({str(w.message) for w in wlist})
@@ -81,7 +84,7 @@ res = {
     "label": a.label, "machine": a.machine, "seed": a.seed, "salt": a.salt,
     "when": datetime.datetime.now().isoformat(timespec="seconds"),
     "dump": a.dump, "start_step": a.start_step, "stride": a.stride, "n_frames": n_frames,
-    "rdf_nbins": a.rdf_nbins, "params": params,
+    "rdf_nbins": a.rdf_nbins, "cutoff_max": a.cutoff_max, "params": params,
     "observables": {"density": density, "density_drift_pct": drift_pct, "cn_ec": cn["EC"], "cn_dmc": cn["DMC"],
                     "cn_anion": cn["ANION"], "f_ec": sc["f_ec"]},
     "cutoffs": cut, "cutoff_fallback": fallback, "warnings": warn_txt,
