@@ -1,0 +1,45 @@
+{
+  "_note": "Per-salt BO config. Names (not numbers) identify atom types, so fftool renumbering cannot break things. Objective form is identical for every salt; only numbers change. Do not edit mid-BO (re-scoring from evals.csv raw observables is fine).",
+  "pf6": {
+    "q_ref": 1.0,
+    "types": {
+      "cation": "Li",
+      "scale_charge": ["Li", "P", "FP"],
+      "carbonyl_ec": "OCC",
+      "carbonyl_dmc": "OCD"
+    },
+    "params": {
+      "q_scale":       {"lo": 0.60, "hi": 1.10, "init_lo": 0.60, "init_hi": 0.80, "baseline": 1.0, "note": "multiplier on the data.lmp charges (data.lmp is unscaled, Li +1.0), so Li charge = q_scale x 1.0. Li, P, FP scaled together (keeps neutrality)"},
+      "sigma_li_oec":  {"lo": 2.133, "hi": 2.884, "baseline": "geometric", "unit": "A"},
+      "sigma_li_odmc": {"lo": 2.133, "hi": 2.884, "baseline": "geometric", "unit": "A"}
+    },
+    "objective": {
+      "density":  {"target_gcm3": 1.289, "tol_rel": 0.005},
+      "f_ec":     {"target": 0.7037, "tol_rel": 0.045, "note": "from CN_EC/(CN_EC+CN_DMC) of the lit means; source spread ~ +-0.03"},
+      "cn_ec":    {"lit": 2.66, "lo": 2.0, "hi": 3.2, "w_lit": 1.0, "w_box": 0.3},
+      "cn_dmc":   {"lit": 1.12, "lo": 1.0, "hi": 1.7, "w_lit": 1.0, "w_box": 0.3}
+    },
+    "stage2_targets": {
+      "D_cation_m2s": 1.76e-10, "D_anion_m2s": 2.63e-10,
+      "D_ec_m2s": 3.57e-10, "D_dmc_m2s": 4.4e-10, "viscosity_Pas": 4.88e-3
+    }
+  },
+  "fsi": {
+    "types": null,
+    "objective": {
+      "density":  {"target_gcm3": 1.273, "tol_rel": 0.005},
+      "f_ec":     {"target": 0.687, "tol_rel": 0.05, "note": "single literature source"},
+      "cn_ec":    {"lit": 2.26, "lo": 1.8, "hi": 3.0, "w_lit": 1.0, "w_box": 0.3},
+      "cn_dmc":   {"lit": 1.03, "lo": 0.7, "hi": 1.7, "w_lit": 1.0, "w_box": 0.3}
+    }
+  },
+  "otf": {
+    "types": null,
+    "objective": {
+      "density":  {"target_gcm3": 1.2582, "tol_rel": 0.005},
+      "f_ec":     {"target": 0.690, "tol_rel": 0.07, "note": "single, least reliable source"},
+      "cn_ec":    {"lit": 2.0, "lo": 1.5, "hi": 2.7, "w_lit": 1.0, "w_box": 0.3},
+      "cn_dmc":   {"lit": 0.9, "lo": 0.5, "hi": 1.4, "w_lit": 1.0, "w_box": 0.3}
+    }
+  }
+}

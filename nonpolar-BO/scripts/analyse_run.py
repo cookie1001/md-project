@@ -14,6 +14,11 @@ settings, 100 bins) -- if one falls back to the 3.0 A default it is flagged, not
 --o-sel is the union of the EC- and DMC-carbonyl O types (each solvent's own O is picked via
 byres on --ec-sel/--dmc-sel, as in baseline.py). --start-step drops equilibration (e.g. last 4 ns
 of a 5 ns run). Also reports density first-half vs second-half drift as an equilibration check.
+
+CN_ANION (rev2: in theta) = contact anions per Li. Pass the anion's contact atom (FP for PF6) as
+--anion-coord-sel: solvation_analysis keeps only the closest atom per solvent molecule (dedupe on
+frame, solute atom, residue), so this counts distinct anions with >=1 F inside the Li-F trough,
+not F atoms. Needs each anion to be its own molecule ID in data.lmp (fftool does this).
 """
 import argparse, json, socket, warnings, datetime, sys
 import numpy as np
@@ -77,7 +82,7 @@ cn = {k: float(raw_cn.get(k, 0.0)) for k in ("EC", "DMC", "ANION")}
 if cn["EC"] + cn["DMC"] <= 0: sys.exit("no EC/DMC in any Li shell -- check selections")
 cut = {k: float(solute.radii[k]) for k in cn}  # EC/DMC/ANION
 fallback = {k: bool(abs(cut[k] - FALLBACK) < 1e-9) for k in cn}
-sc = score(density, cn["EC"], cn["DMC"], obj)
+sc = score(density, cn["EC"], cn["DMC"], obj, cn_anion=cn["ANION"])
 
 params = json.load(open(a.params_json)) if a.params_json else None
 res = {
@@ -93,11 +98,12 @@ res = {
 json.dump(res, open(a.out, "w"), indent=1)
 
 print(f"=== {a.label or a.dump} | {a.salt} | {n_frames} frames from step {a.start_step} | {a.machine} ===")
-if params: print(f"params: q_scale {params['q_scale']}  sigma_li_oec {params['sigma_li_oec']}  sigma_li_odmc {params['sigma_li_odmc']}")
+if params: print("params: " + "  ".join(f"{k} {params[k]}" for k in ("q_scale", "sigma_li_oec", "sigma_li_odmc", "sigma_li_fp") if k in params))
 print(f"density      {density:.5f} g/cm3  (target {obj['density']['target_gcm3']}, {100*(density/obj['density']['target_gcm3']-1):+.2f}%)  drift 1st->2nd half {drift_pct:+.3f}%")
 for k, nm in (("EC", "cn_ec"), ("DMC", "cn_dmc"), ("ANION", "cn_anion")):
     print(f"CN {k:<6s}    {cn[k]:.4f}  cutoff {cut[k]:.2f} A{'  ** FALLBACK **' if fallback[k] else ''}")
 print(f"f_EC         {sc['f_ec']:.4f}  (target {obj['f_ec']['target']})")
-print(f"theta {sc['theta']:.3f} = density {sc['t_density']:.3f} + f_EC {sc['t_fec']:.3f} + CN_EC {sc['t_cn_ec']:.3f} + CN_DMC {sc['t_cn_dmc']:.3f}")
+print(f"theta {sc['theta']:.3f} = density {sc['t_density']:.3f} + f_EC {sc['t_fec']:.3f} + CN_EC {sc['t_cn_ec']:.3f}"
+      f" + CN_DMC {sc['t_cn_dmc']:.3f} + CN_anion {sc['t_cn_anion']:.3f}")
 if warn_txt: print("WARNINGS:", "; ".join(warn_txt))
 print(f"wrote {a.out}")

@@ -1,0 +1,45 @@
+{
+  "_note": "Per-salt BO config. Names (not numbers) identify atom types, so fftool renumbering cannot break things. Objective form is identical for every salt; only numbers change. Do not edit mid-BO (re-scoring from evals.csv raw observables is fine).",
+  "_changelog": [
+    "rev1 (2026-11-19): density + f_ec + cn_ec + cn_dmc; params q_scale, sigma_li_oec, sigma_li_odmc.",
+    "rev2 (2026-11-20): added cn_anion term (contact anions per Li) and sigma_li_fp parameter. Reason: round 1 showed the optimiser trading excess Li-PF6 contact pairing (~1 anion per Li) for density accuracy, since nothing penalised ion association. rev1 rows keep their logged cn_anion (already distinct anions, see cn_anion note) and get sigma_li_fp = geometric 2.575484 via migrate_evals_rev2.py."
+  ],
+  "pf6": {
+    "q_ref": 1.0,
+    "types": {"cation": "Li", "scale_charge": ["Li", "P", "FP"], "carbonyl_ec": "OCC", "carbonyl_dmc": "OCD", "anion_contact": "FP"},
+    "params": {
+      "q_scale": {"lo": 0.6, "hi": 1.1, "init_lo": 0.6, "init_hi": 0.8, "baseline": 1.0, "note": "multiplier on the data.lmp charges (data.lmp is unscaled, Li +1.0), so Li charge = q_scale x 1.0. Li, P, FP scaled together (keeps neutrality)"},
+      "sigma_li_oec": {"lo": 2.133, "hi": 2.884, "baseline": "geometric", "unit": "A"},
+      "sigma_li_odmc": {"lo": 2.133, "hi": 2.884, "baseline": "geometric", "unit": "A"},
+      "sigma_li_fp": {"lo": 2.19, "hi": 2.961, "baseline": "geometric", "unit": "A", "note": "+-15% of the geometric Li-FP value (2.575484 A, data.lmp pair_coeff 9 10), rounded inward to 3 dp like the Li-O bounds. Controls contact-pair strength independently of q_scale."}
+    },
+    "objective": {
+      "density": {"target_gcm3": 1.289, "tol_rel": 0.005},
+      "f_ec": {"target": 0.7037, "tol_rel": 0.045, "note": "from CN_EC/(CN_EC+CN_DMC) of the lit means; source spread ~ +-0.03"},
+      "cn_ec": {"lit": 2.66, "lo": 2.0, "hi": 3.2, "w_lit": 1.0, "w_box": 0.3},
+      "cn_dmc": {"lit": 1.12, "lo": 1.0, "hi": 1.7, "w_lit": 1.0, "w_box": 0.3},
+      "cn_anion": {"lit": 0.25, "lo": 0.0, "hi": 0.5, "w_lit": 1.0, "w_box": 0.1, "note": "Contact anions per Li: PF6 molecules with >=1 FP inside the floating Li-FP first-trough cutoff. solvation_analysis keeps only the closest atom per solvent molecule (dedupe on frame, solute atom, residue), so this counts distinct anions, not F atoms -- same quantity as a first-shell Li-P CN. Window from: solvent-separated pairs predominate below ~1.2 M (Seo et al. JPCC 2015, FTIR/NMR); Li-P CN ~0.25 in 1 M LiPF6 EC/EMC MD; ~6% contact pairs in 1 M LiPF6/EC MD. Evidence is qualitative, so the window does the work; w_box is smaller than the solvent terms because this CN lives on a ~0-0.5 scale (0.1 outside -> penalty 1)."}
+    },
+    "stage2_targets": {"D_cation_m2s": 1.76e-10, "D_anion_m2s": 2.63e-10, "D_ec_m2s": 3.57e-10, "D_dmc_m2s": 4.4e-10, "viscosity_Pas": 0.00488}
+  },
+  "fsi": {
+    "types": null,
+    "objective": {
+      "density": {"target_gcm3": 1.273, "tol_rel": 0.005},
+      "f_ec": {"target": 0.687, "tol_rel": 0.05, "note": "single literature source"},
+      "cn_ec": {"lit": 2.26, "lo": 1.8, "hi": 3.0, "w_lit": 1.0, "w_box": 0.3},
+      "cn_dmc": {"lit": 1.03, "lo": 0.7, "hi": 1.7, "w_lit": 1.0, "w_box": 0.3},
+      "cn_anion": {"lit": null, "lo": null, "hi": null, "w_lit": 1.0, "w_box": 0.1, "note": "TODO: needs literature. LiFSI in EC/DMC reported to form solvent-shared pairs (Berhaut et al. RSC Adv 2019), so expect a higher window than PF6. Pair atom to be decided (S or N)."}
+    }
+  },
+  "otf": {
+    "types": null,
+    "objective": {
+      "density": {"target_gcm3": 1.2582, "tol_rel": 0.005},
+      "f_ec": {"target": 0.69, "tol_rel": 0.07, "note": "single, least reliable source"},
+      "cn_ec": {"lit": 2.0, "lo": 1.5, "hi": 2.7, "w_lit": 1.0, "w_box": 0.3},
+      "cn_dmc": {"lit": 0.9, "lo": 0.5, "hi": 1.4, "w_lit": 1.0, "w_box": 0.3},
+      "cn_anion": {"lit": null, "lo": null, "hi": null, "w_lit": 1.0, "w_box": 0.1, "note": "TODO: needs literature. Triflate associates strongly in carbonates; expect the highest window of the three. Pair atom to be decided (S)."}
+    }
+  }
+}

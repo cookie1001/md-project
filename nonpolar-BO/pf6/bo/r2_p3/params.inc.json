@@ -1,0 +1,16 @@
+{
+ "salt": "pf6",
+ "q_scale": 0.66,
+ "q_multiplier": 0.66,
+ "sigma_li_oec": 2.839,
+ "sigma_li_odmc": 2.239,
+ "sigma_li_fp": 2.325,
+ "geometric_sigma": {
+  "sigma_li_oec": 2.508577286032862,
+  "sigma_li_odmc": 2.508577286032862,
+  "sigma_li_fp": 2.575484420453752
+ },
+ "net_charge": -1.0658141036401503e-13,
+ "data": "data.lmp",
+ "in_lmp": "pair.lmp"
+}

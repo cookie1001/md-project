@@ -8,7 +8,12 @@ suggest.py -- propose the next batch of parameter points for the BO (you still r
   scaled to [0,1]), batch chosen by Expected Improvement with kriging-believer fantasies.
   theta is RECOMPUTED from the raw observables in evals.csv using the current config.
 
-    python suggest.py --salt pf6 --evals evals.csv --n 6 [--seed 0] [--decimals 3] [--baseline]
+    python suggest.py --salt pf6 --evals evals.csv --n 6 [--seed 0] [--decimals 3] [--baseline] [--explore]
+
+--explore (rev2): force a Sobol round over the FULL lo/hi box even with enough data. Use it once right
+after adding a parameter: every earlier row sits at one value of the new parameter, so the GP cannot
+learn a length scale along it and EI may never look there.
+Parameters are every key of bo_config params (q_scale first), so adding one needs no code change here.
 
 Writes suggestions_r<N>.csv/.json (hyperparameters, seed, evals.csv hash: reproducible) and prints
 the exact render_params.py command per point. Runs with accepted-but-flagged rows are included.
@@ -26,11 +31,13 @@ ap.add_argument("--evals", default="evals.csv"); ap.add_argument("--n", type=int
 ap.add_argument("--seed", type=int, default=0); ap.add_argument("--decimals", type=int, default=3)
 ap.add_argument("--min-train", type=int, default=8, help="below this many evals, do a Sobol round")
 ap.add_argument("--baseline", action="store_true", help="round 0 only: include q=1, geometric sigma as point 1")
+ap.add_argument("--explore", action="store_true", help="force a Sobol round over the full lo/hi box (after adding a parameter)")
 ap.add_argument("--data", default="data.lmp"); ap.add_argument("--in-lmp", default="pair.lmp")
 a = ap.parse_args()
 
 obj, cfg = load_objective(a.config, a.salt)
-P = cfg["params"]; names = ["q_scale", "sigma_li_oec", "sigma_li_odmc"]
+P = cfg["params"]; names = ["q_scale"] + [k for k in P if k != "q_scale"]; D = len(names)
+sig_names = names[1:]
 lo = np.array([P[k]["lo"] for k in names]); hi = np.array([P[k]["hi"] for k in names])
 ilo = np.array([P[k].get("init_lo", P[k]["lo"]) for k in names]); ihi = np.array([P[k].get("init_hi", P[k]["hi"]) for k in names])
 to_unit = lambda X: (X - lo) / (hi - lo); from_unit = lambda U: lo + U * (hi - lo)
@@ -41,26 +48,33 @@ rnd = (max(int(r["round"]) for r in rows) + 1) if rows else 0
 sha = hashlib.sha1(open(a.evals, "rb").read()).hexdigest()[:12] if os.path.exists(a.evals) else None
 info = {"salt": a.salt, "round": rnd, "seed": a.seed, "n": a.n, "evals_sha": sha, "n_train": len(rows)}
 
-if len(rows) < a.min_train:
-    s = qmc.Sobol(3, scramble=True, seed=a.seed + rnd)
+missing = [k for k in names if rows and k not in rows[0]]
+if missing: raise SystemExit(f"{a.evals} lacks columns {missing}; run migrate_evals_rev2.py first")
+
+if len(rows) < a.min_train or a.explore:
+    s = qmc.Sobol(D, scramble=True, seed=a.seed + rnd)
     U = s.random_base2(int(np.log2(a.n))) if (a.n & (a.n - 1)) == 0 else s.random(a.n)
-    X = ilo + U * (ihi - ilo); info["mode"] = f"sobol (only {len(rows)} evals < min-train {a.min_train})"
+    if a.explore:
+        X = lo + U * (hi - lo); info["mode"] = "sobol over full box (--explore)"
+    else:
+        X = ilo + U * (ihi - ilo); info["mode"] = f"sobol (only {len(rows)} evals < min-train {a.min_train})"
     if a.baseline and rnd == 0:
-        X = np.vstack([[cfg["q_ref"], np.nan, np.nan], X[: a.n - 1]]); info["baseline_first"] = True
+        X = np.vstack([[cfg["q_ref"]] + [np.nan] * (D - 1), X[: a.n - 1]]); info["baseline_first"] = True
     pred = [None] * len(X)
 else:
     Xo = np.array([[float(r[k]) for k in names] for r in rows])
-    th = np.array([score(float(r["density"]), float(r["cn_ec"]), float(r["cn_dmc"]), obj)["theta"] for r in rows])
+    th = np.array([score(float(r["density"]), float(r["cn_ec"]), float(r["cn_dmc"]), obj,
+                         cn_anion=float(r["cn_anion"]))["theta"] for r in rows])
     y = np.log1p(th); ym, ys = y.mean(), y.std() or 1.0
-    k = C(1.0, (1e-2, 1e2)) * Matern([0.4] * 3, (0.05, 5.0), nu=2.5) + WhiteKernel(0.05, (1e-4, 1.0))
+    k = C(1.0, (1e-2, 1e2)) * Matern([0.4] * D, (0.05, 5.0), nu=2.5) + WhiteKernel(0.05, (1e-4, 1.0))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         gp = GPR(k, normalize_y=False, n_restarts_optimizer=15, random_state=a.seed).fit(to_unit(Xo), (y - ym) / ys)
     info["kernel"] = str(gp.kernel_); info["best_theta_observed"] = float(th.min())
     rng = np.random.default_rng(a.seed + 1000 * rnd)
-    cand = qmc.Sobol(3, scramble=True, seed=a.seed + 7).random(2 ** 14)
+    cand = qmc.Sobol(D, scramble=True, seed=a.seed + 7).random(2 ** 14)
     top = to_unit(Xo[np.argsort(th)[:3]])
-    cand = np.vstack([cand] + [np.clip(t + rng.normal(0, 0.05, (1500, 3)), 0, 1) for t in top])
+    cand = np.vstack([cand] + [np.clip(t + rng.normal(0, 0.05, (1500, D)), 0, 1) for t in top])
     Ut, yt = to_unit(Xo), (y - ym) / ys
     fixed = GPR(gp.kernel_, optimizer=None, normalize_y=False)
     picks, pred = [], []
@@ -90,8 +104,8 @@ with open(out + ".csv", "w", newline="") as f:
         pt = pred[i - 1]
         w.writerow([i] + xr + ([f"{pt[0]:.3f}", f"{pt[1]:.3f}"] if pt else ["", ""]))
         cmd = f"python render_params.py --salt {a.salt} --data {a.data} --in-lmp {a.in_lmp} --q-scale {xr[0]}"
-        if xr[1] is not None: cmd += f" --sigma-li-oec {xr[1]} --sigma-li-odmc {xr[2]}"
-        print(f"[{i}] q {xr[0]}  s_EC {xr[1] if xr[1] is not None else geo}  s_DMC {xr[2] if xr[2] is not None else geo}"
+        cmd += "".join(f" --{k.replace('_', '-')} {v}" for k, v in zip(sig_names, xr[1:]) if v is not None)
+        print(f"[{i}] q {xr[0]}  " + "  ".join(f"{k} {geo if v is None else v}" for k, v in zip(sig_names, xr[1:]))
               + (f"   pred theta {pt[0]:.2f} (log1p sd {pt[1]:.2f})" if pt else ""))
         print("    " + cmd)
 info["points"] = [[None if np.isnan(v) else round(float(v), a.decimals) for v in x] for x in X]
