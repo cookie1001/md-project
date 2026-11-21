@@ -2,7 +2,8 @@
   "_note": "Per-salt BO config. Names (not numbers) identify atom types, so fftool renumbering cannot break things. Objective form is identical for every salt; only numbers change. Do not edit mid-BO (re-scoring from evals.csv raw observables is fine).",
   "_changelog": [
     "rev1 (2026-11-19): density + f_ec + cn_ec + cn_dmc; params q_scale, sigma_li_oec, sigma_li_odmc.",
-    "rev2 (2026-11-20): added cn_anion term (contact anions per Li) and sigma_li_fp parameter. Reason: round 1 showed the optimiser trading excess Li-PF6 contact pairing (~1 anion per Li) for density accuracy, since nothing penalised ion association. rev1 rows keep their logged cn_anion (already distinct anions, see cn_anion note) and get sigma_li_fp = geometric 2.575484 via migrate_evals_rev2.py. Same day, before any rev2 runs: cn_anion lo 0.0 -> 0.05."
+    "rev2 (2026-11-20): added cn_anion term (contact anions per Li) and sigma_li_fp parameter. Reason: round 1 showed the optimiser trading excess Li-PF6 contact pairing (~1 anion per Li) for density accuracy, since nothing penalised ion association. rev1 rows keep their logged cn_anion (already distinct anions, see cn_anion note) and get sigma_li_fp = geometric 2.575484 via migrate_evals_rev2.py. Same day, before any rev2 runs: cn_anion lo 0.0 -> 0.05.",
+    "rev3 (2026-11-22): added sigma_an_solv_scale (FP-solvent sigma multiplier). Reason: density is ~2% low at q~0.75 and no Li parameter can recover it; scaling the anion-solvent size recovers it with the Li shell unchanged. Objective unchanged (same hash). Earlier rows get 1.0 via migrate_add_param.py."
   ],
   "pf6": {
     "q_ref": 1.0,
@@ -11,7 +12,8 @@
       "q_scale": {"lo": 0.6, "hi": 1.1, "init_lo": 0.6, "init_hi": 0.8, "baseline": 1.0, "note": "multiplier on the data.lmp charges (data.lmp is unscaled, Li +1.0), so Li charge = q_scale x 1.0. Li, P, FP scaled together (keeps neutrality)"},
       "sigma_li_oec": {"lo": 2.133, "hi": 2.884, "baseline": "geometric", "unit": "A"},
       "sigma_li_odmc": {"lo": 2.133, "hi": 2.884, "baseline": "geometric", "unit": "A"},
-      "sigma_li_fp": {"lo": 2.19, "hi": 2.961, "baseline": "geometric", "unit": "A", "note": "+-15% of the geometric Li-FP value (2.575484 A, data.lmp pair_coeff 9 10), rounded inward to 3 dp like the Li-O bounds. Controls contact-pair strength independently of q_scale."}
+      "sigma_li_fp": {"lo": 2.19, "hi": 2.961, "baseline": "geometric", "unit": "A", "note": "+-15% of the geometric Li-FP value (2.575484 A, data.lmp pair_coeff 9 10), rounded inward to 3 dp like the Li-O bounds. Controls contact-pair strength independently of q_scale."},
+      "sigma_an_solv_scale": {"lo": 0.85, "hi": 1.0, "baseline": 1.0, "note": "one multiplier on the geometric sigma of every FP-solvent atom pair (eps geometric); solvent = all types not in scale_charge. ECCR-style: restores ion-solvent packing lost to charge scaling. Test at q 0.75 (r2_p8 Li sizes): 1.00/0.95/0.90 -> density 1.268/1.283/1.297, Li shell unchanged within noise."}
     },
     "objective": {
       "density": {"target_gcm3": 1.289, "tol_rel": 0.005},

@@ -98,7 +98,7 @@ res = {
 json.dump(res, open(a.out, "w"), indent=1)
 
 print(f"=== {a.label or a.dump} | {a.salt} | {n_frames} frames from step {a.start_step} | {a.machine} ===")
-if params: print("params: " + "  ".join(f"{k} {params[k]}" for k in ("q_scale", "sigma_li_oec", "sigma_li_odmc", "sigma_li_fp") if k in params))
+if params: print("params: " + "  ".join(f"{k} {params[k]}" for k in ("q_scale", "sigma_li_oec", "sigma_li_odmc", "sigma_li_fp", "sigma_an_solv_scale") if k in params))
 print(f"density      {density:.5f} g/cm3  (target {obj['density']['target_gcm3']}, {100*(density/obj['density']['target_gcm3']-1):+.2f}%)  drift 1st->2nd half {drift_pct:+.3f}%")
 for k, nm in (("EC", "cn_ec"), ("DMC", "cn_dmc"), ("ANION", "cn_anion")):
     print(f"CN {k:<6s}    {cn[k]:.4f}  cutoff {cut[k]:.2f} A{'  ** FALLBACK **' if fallback[k] else ''}")

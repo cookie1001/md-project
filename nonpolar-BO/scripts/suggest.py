@@ -49,7 +49,7 @@ sha = hashlib.sha1(open(a.evals, "rb").read()).hexdigest()[:12] if os.path.exist
 info = {"salt": a.salt, "round": rnd, "seed": a.seed, "n": a.n, "evals_sha": sha, "n_train": len(rows)}
 
 missing = [k for k in names if rows and k not in rows[0]]
-if missing: raise SystemExit(f"{a.evals} lacks columns {missing}; run migrate_evals_rev2.py first")
+if missing: raise SystemExit(f"{a.evals} lacks columns {missing}; run migrate_add_param.py first")
 
 if len(rows) < a.min_train or a.explore:
     s = qmc.Sobol(D, scramble=True, seed=a.seed + rnd)
