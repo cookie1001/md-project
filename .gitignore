@@ -13,6 +13,7 @@ venv/
 restart.*
 *packing*/
 old_initial_tests/
+log.lammps
 
 # Anything containing "download" or "output" (files or folders)
 *download*

@@ -1,0 +1,58 @@
+{
+ "label": "r3_p5",
+ "machine": "PGR9X3D50T",
+ "seed": 1,
+ "salt": "pf6",
+ "when": "2026-11-21T11:41:28",
+ "dump": "dump.lammpstrj",
+ "start_step": 500000,
+ "stride": 1,
+ "n_frames": 2001,
+ "rdf_nbins": 100,
+ "cutoff_max": 5.0,
+ "params": {
+  "salt": "pf6",
+  "q_scale": 0.848,
+  "q_multiplier": 0.848,
+  "sigma_li_oec": 2.133,
+  "sigma_li_odmc": 2.169,
+  "sigma_li_fp": 2.318,
+  "geometric_sigma": {
+   "sigma_li_oec": 2.508577286032862,
+   "sigma_li_odmc": 2.508577286032862,
+   "sigma_li_fp": 2.575484420453752
+  },
+  "net_charge": -1.2789769243681803e-13,
+  "data": "data.lmp",
+  "in_lmp": "pair.lmp"
+ },
+ "observables": {
+  "density": 1.2730537105826842,
+  "density_drift_pct": 0.006868757676978979,
+  "cn_ec": 3.2582042312177246,
+  "cn_dmc": 0.7214392803598202,
+  "cn_anion": 0.03415792103948025,
+  "f_ec": 0.8187176117003909
+ },
+ "cutoffs": {
+  "EC": 2.55,
+  "DMC": 2.55,
+  "ANION": 2.45
+ },
+ "cutoff_fallback": {
+  "EC": false,
+  "DMC": false,
+  "ANION": false
+ },
+ "warnings": [],
+ "theta_terms": {
+  "f_ec": 0.8187176117003909,
+  "t_density": 6.12171970575862,
+  "t_fec": 13.192544299143206,
+  "t_cn_ec": 0.39548977482063685,
+  "t_cn_dmc": 1.0210292530895966,
+  "t_cn_anion": 0.07168494962913348,
+  "theta": 20.802467982441193
+ },
+ "objective_hash": "de24960d5a"
+}

@@ -13,3 +13,9 @@ The suggestions_r1 and r0 are from the first bo_config (rev1). The new ones are 
 # A note:
 
 Round 2 is using a SOPOL rather than GP since we have no data across the Li-F sigma.
+
+Round 4 is undecided yet. waiting on:
+
+ - MSD test on r2_p8
+ - An ANION -- SOLVENT LJ term test. 
+
