@@ -31,6 +31,8 @@ ap.add_argument("--evals", default="evals.csv"); ap.add_argument("--n", type=int
 ap.add_argument("--seed", type=int, default=0); ap.add_argument("--decimals", type=int, default=3)
 ap.add_argument("--min-train", type=int, default=8, help="below this many evals, do a Sobol round")
 ap.add_argument("--baseline", action="store_true", help="round 0 only: include q=1, geometric sigma as point 1")
+ap.add_argument("--min-dist", type=float, default=0.08,
+                help="min distance (unit-cube) between a new pick and any run/picked point (was hard-coded 0.03)")
 ap.add_argument("--explore", action="store_true", help="force a Sobol round over the full lo/hi box (after adding a parameter)")
 ap.add_argument("--data", default="data.lmp"); ap.add_argument("--in-lmp", default="pair.lmp")
 a = ap.parse_args()
@@ -46,7 +48,7 @@ rows = list(csv.DictReader(open(a.evals))) if os.path.exists(a.evals) else []
 rows = [r for r in rows if r["salt"] == a.salt]
 rnd = (max(int(r["round"]) for r in rows) + 1) if rows else 0
 sha = hashlib.sha1(open(a.evals, "rb").read()).hexdigest()[:12] if os.path.exists(a.evals) else None
-info = {"salt": a.salt, "round": rnd, "seed": a.seed, "n": a.n, "evals_sha": sha, "n_train": len(rows)}
+info = {"salt": a.salt, "round": rnd, "seed": a.seed, "n": a.n, "evals_sha": sha, "n_train": len(rows), "min_dist": a.min_dist}
 
 missing = [k for k in names if rows and k not in rows[0]]
 if missing: raise SystemExit(f"{a.evals} lacks columns {missing}; run migrate_add_param.py first")
@@ -88,7 +90,7 @@ else:
         ei = (best - mu) * norm.cdf(z) + sd * norm.pdf(z)
         # skip candidates too close to a point already run / picked
         d = np.min(np.linalg.norm(cand[:, None, :] - Ut[None, :, :], axis=2), axis=1)
-        ei[d < 0.03] = -1
+        ei[d < a.min_dist] = -1
         j = int(np.argmax(ei)); picks.append(cand[j])
         pred.append((float(np.expm1(mu[j] * ys + ym)), float(sd[j] * ys)))
         Ut = np.vstack([Ut, cand[j]]); yt = np.append(yt, mu[j])  # kriging believer
