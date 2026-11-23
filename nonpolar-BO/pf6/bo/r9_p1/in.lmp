@@ -1,0 +1,69 @@
+# created by fftool
+
+
+units real                          # kcal/mol, Angstrom, fs - standard for organic/OPLS systems
+boundary p p p                      # periodic boundary conditions in all 3 directions
+newton on
+
+atom_style full                     # supports molecular topology + partial charges (needed for OPLS)
+bond_style harmonic                 # U_bond = k(r-r0)^2
+angle_style harmonic                # U_angle = k(theta-theta0)^2
+dihedral_style opls                 # OPLS-style Fourier dihedral potential
+
+special_bonds lj/coul 0.0 0.0 0.5   # 1-2, 1-3 excluded; 1-4 pairs scaled by 0.5 (standard OPLS-AA)
+
+pair_style lj/cut/coul/long 10.0 10.0           # LJ + real-space Coulomb, 10A cutoff; long-range via kspace (no hybrid)
+pair_modify mix geometric tail yes             # geometric combining rule (OPLS convention) + tail correction
+read_data data.lmp                             # topology, coordinates, charges, box from fftool
+# read_restart restart1.lmp
+
+kspace_style pppm 1.0e-4            # particle-particle particle-mesh for long-range electrostatics, O(NlogN)
+
+include pair.lmp                    # fftool diagonal pair_coeff lines (must be the plain, non-hybrid form)
+include params.inc                  # BO-generated: set type charges + Li-O cross pair_coeff (render_params.py)
+
+minimize 1.0e-4 1.0e-6 100 1000     # energy-minimize the Packmol-packed structure to remove close contacts
+reset_timestep 0                    # start the timestep counter fresh after minimization
+
+fix SHAKE all shake 0.0001 20 0 b 4 # constrain bond type 4 (X-H) rigid 
+
+neighbor 2.0 bin                    # 2A skin distance for neighbor list, binned search
+# neigh_modify delay 0 every 1 check yes
+
+timestep 2.0                        
+
+variable TK equal 298.15            # 25C target temperature - matches LiPF6 runs
+variable PBAR equal 1.0             # 1 atm target pressure
+variable SEED index 1               # override: lmp -in in.lmp -var SEED 2
+
+velocity all create ${TK} ${SEED}   # assign initial Maxwell-Boltzmann velocities at TK
+
+fix TPSTAT all npt temp ${TK} ${TK} 200 iso ${PBAR} ${PBAR} 2000
+
+thermo 1000                         # print thermo output every 1000 steps
+thermo_style custom step cpu etotal ke pe evdwl ecoul elong temp press vol density
+
+dump TRAJ all custom 1000 dump.lammpstrj id mol type element q xu yu zu
+                                     # unwrapped coords + charge, every 1000 steps (2 ps at dt=2fs) - for MSD/diffusion analysis
+dump_modify TRAJ element COC OCD OSC C4C HCC OCC C2C P FP Li   # matches data.lmp type order (1-10)
+
+restart 250000 restart1.lmp restart2.lmp
+                                     # write alternating restart files every 250,000 steps (0.5 ns at dt=2fs)
+
+# --- NPT equilibration (5 ns) ---
+variable vinst equal vol            # instantaneous volume, sampled during equilibration
+
+fix VAVG all ave/time 100 15000 2500000 v_vinst
+                                     # block-average vol every 100 steps, 15000 samples -> averages the
+                                     # last 3 ns of equilibration, output at step 5mil
+
+run 2500000                         # 5 ns of NPT equilibration at 298.15 K, 1 atm (dt=2fs)
+
+write_data data.eq.lmp              # snapshot at end of equilibration (pre-rescale)
+
+variable lscale equal (f_VAVG/v_vinst)^(1.0/3.0)
+print "scaling coordinates by ${lscale}"
+change_box all x scale ${lscale} y scale ${lscale} z scale ${lscale} remap
+                                     # rescale box to the time-averaged equilibrium volum
+
+write_data data.nvt_start.lmp

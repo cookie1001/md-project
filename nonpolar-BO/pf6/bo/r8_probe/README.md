@@ -1,3 +1,5 @@
-A manual data-point which I suspect may perform well. We are struggling with PF6 pairing at the moment, whilst everything else is essentially perfect.
+A manual data point, chosen by hand. PF6 pairing was the only remaining problem; everything else was essentially on target.
 
-r8_probe (hand-chosen): pairing jumped from 0.09 (charge scale 0.76) to 0.86 (0.946), with nothing tested in between, so one point was placed at a charge scale of 0.83 to locate where pairing enters the 0.15–0.5 window. It uses r7_p8's Li sizes so only the charge changes. The anion–solvent scale is nudged up to 0.945 to offset the higher charge's density increase.
+r8_probe (hand-chosen): pairing jumped from 0.09 (charge scale 0.76, r7_p8) to 0.86 (0.946, r7_p2), with nothing tested in between, so one point was placed at a charge scale of 0.83 to find where pairing enters the 0.15–0.5 window. Li–O(EC) and Li–F sizes are r7_p8's (2.137, 2.21 Å); the anion–solvent scale was nudged up to 0.945 to offset the higher charge's density increase. Li–O(DMC) was set to 2.15 Å, not r7_p8's 2.133 Å, by mistake.
+
+Result: pairing 0.157 (inside the window) and density −0.05%, confirming the charge-scale gap. But the larger DMC size pushed DMC out of the Li shell (f_EC 0.762 vs 0.704), giving θ = 3.58. Repeated as r9_probe with Li–O(DMC) = 2.133 Å.
