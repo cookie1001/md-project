@@ -1,0 +1,3 @@
+A manual data-point which I suspect may perform well. We are struggling with PF6 pairing at the moment, whilst everything else is essentially perfect.
+
+r8_probe (hand-chosen): pairing jumped from 0.09 (charge scale 0.76) to 0.86 (0.946), with nothing tested in between, so one point was placed at a charge scale of 0.83 to locate where pairing enters the 0.15–0.5 window. It uses r7_p8's Li sizes so only the charge changes. The anion–solvent scale is nudged up to 0.945 to offset the higher charge's density increase.
