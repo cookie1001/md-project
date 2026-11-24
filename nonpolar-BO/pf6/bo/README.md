@@ -19,3 +19,9 @@ Round 4 is undecided yet. waiting on:
  - MSD test on r2_p8
  - An ANION -- SOLVENT LJ term test. 
 
+
+# Final
+
+r9_m3 is final:
+
+Final parameters: charge scale 0.86, Li–O(EC) 2.147 Å, Li–O(DMC) 2.133 Å, Li–F 2.21 Å, anion–solvent size scale 0.952.
