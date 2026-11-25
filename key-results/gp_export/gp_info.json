@@ -1,0 +1,21 @@
+{
+ "kernel": "1.05**2 * Matern(length_scale=[0.642, 0.057, 0.126, 0.867, 0.645], nu=2.5) + WhiteKernel(noise_level=0.00676)",
+ "length_scales_unit": {
+  "q_scale": 0.6423579685509103,
+  "sigma_li_oec": 0.057018177543712155,
+  "sigma_li_odmc": 0.1262273764405324,
+  "sigma_li_fp": 0.8667908330965165,
+  "sigma_an_solv_scale": 0.6452832941379121
+ },
+ "at_label": "r9_m3",
+ "at_point": {
+  "q_scale": 0.86,
+  "sigma_li_oec": 2.147,
+  "sigma_li_odmc": 2.133,
+  "sigma_li_fp": 2.21,
+  "sigma_an_solv_scale": 0.952
+ },
+ "at_theta": 0.032545880178699416,
+ "n_evals": 68,
+ "objective_note": "theta recomputed from raw observables with the current config"
+}

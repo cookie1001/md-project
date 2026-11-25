@@ -126,8 +126,10 @@ def main():
     if args.drift:
         from baseline import COMDriftRemover        # lazy: pulls in solvation_analysis
         drift_tf = COMDriftRemover(u.atoms)
-        u.trajectory.add_transformations(drift_tf)
+        # active BEFORE add_transformations: the in-memory reader applies the
+        # transformation to every frame once, at the moment it is added
         drift_tf.active = True
+        u.trajectory.add_transformations(drift_tf)
         print("COM drift removal: ON")
 
     # --dt-ps is taken as the spacing of the frames actually analysed (dump interval

@@ -1,0 +1,266 @@
+LAMMPS (30 Sep 2026)
+  using 1 OpenMP thread(s) per MPI task
+package omp 1
+using multi-threaded neighbor list subroutines
+# production run (NVT, 50 ns)
+
+units real                          # kcal/mol, Angstrom, fs - standard for organic/OPLS systems
+boundary p p p                      # periodic boundary conditions in all 3 directions
+newton on
+
+atom_style full                     # supports molecular topology + partial charges (needed for OPLS)
+bond_style harmonic                 # U_bond = k(r-r0)^2
+angle_style harmonic                # U_angle = k(theta-theta0)^2
+dihedral_style opls                 # OPLS-style Fourier dihedral potential
+
+special_bonds lj/coul 0.0 0.0 0.5   # 1-2, 1-3 excluded; 1-4 pairs scaled by 0.5 (standard OPLS-AA)
+
+pair_style lj/cut/coul/long 10.0 10.0           # LJ + real-space Coulomb, 10A cutoff; long-range via kspace (no hybrid)
+pair_modify mix geometric tail yes             # geometric combining rule (OPLS convention) + tail correction
+read_data data.nvt_start.lmp                   # rescaled box + coordinates + velocities + (already scaled) charges
+Reading data file ...
+  orthogonal box = (0.18224029 0.18224029 0.18224029) to (32.81776 32.81776 32.81776)
+  3 by 2 by 4 MPI processor grid
+  reading atoms ...
+  3088 atoms
+  reading velocities ...
+  3088 velocities
+  scanning bonds ...
+  2 = max bonds/atom
+  scanning angles ...
+  12 = max angles/atom
+  scanning dihedrals ...
+  12 = max dihedrals/atom
+  orthogonal box = (0.18224029 0.18224029 0.18224029) to (32.81776 32.81776 32.81776)
+  3 by 2 by 4 MPI processor grid
+  reading bonds ...
+  2929 bonds
+  reading angles ...
+  4813 angles
+  reading dihedrals ...
+  4309 dihedrals
+Finding 1-2 1-3 1-4 neighbors ...
+  special bond factors lj:    0        0        0.5     
+  special bond factors coul:  0        0        0.5     
+     6 = max # of 1-2 neighbors
+     5 = max # of 1-3 neighbors
+     9 = max # of 1-4 neighbors
+    11 = max # of special neighbors
+  special bonds CPU = 0.001 seconds
+  read_data CPU = 0.052 seconds
+
+kspace_style pppm 1.0e-4            # particle-particle particle-mesh for long-range electrostatics, O(NlogN)
+
+include pair.lmp                    # fftool pair_coeff lines
+pair_coeff    1    1     0.105000     3.750000  # COC COC
+pair_coeff    1    2     0.148492     3.331666  # COC OCD
+pair_coeff    1    3     0.133604     3.354102  # COC OSC
+pair_coeff    1    4     0.083246     3.622844  # COC C4C
+pair_coeff    1    5     0.039686     3.012474  # COC HCC
+pair_coeff    1    6     0.148492     3.331666  # COC OCC
+pair_coeff    1    7     0.083246     3.622844  # COC C2C
+pair_coeff    1    8     0.144914     3.744997  # COC P
+pair_coeff    1    9     0.080027     3.420526  # COC FP
+pair_coeff    1   10     0.043810     2.823562  # COC Li
+pair_coeff    2    2     0.210000     2.960000  # OCD OCD
+pair_coeff    2    3     0.188944     2.979933  # OCD OSC
+pair_coeff    2    4     0.117728     3.218695  # OCD C4C
+pair_coeff    2    5     0.056125     2.676416  # OCD HCC
+pair_coeff    2    6     0.210000     2.960000  # OCD OCC
+pair_coeff    2    7     0.117728     3.218695  # OCD C2C
+pair_coeff    2    8     0.204939     3.327221  # OCD P
+pair_coeff    2    9     0.113176     3.038947  # OCD FP
+pair_coeff    2   10     0.061957     2.508577  # OCD Li
+pair_coeff    3    3     0.170000     3.000000  # OSC OSC
+pair_coeff    3    4     0.105924     3.240370  # OSC C4C
+pair_coeff    3    5     0.050498     2.694439  # OSC HCC
+pair_coeff    3    6     0.188944     2.979933  # OSC OCC
+pair_coeff    3    7     0.105924     3.240370  # OSC C2C
+pair_coeff    3    8     0.184391     3.349627  # OSC P
+pair_coeff    3    9     0.101828     3.059412  # OSC FP
+pair_coeff    3   10     0.055745     2.525470  # OSC Li
+pair_coeff    4    4     0.065999     3.500000  # C4C C4C
+pair_coeff    4    5     0.031464     2.910326  # C4C HCC
+pair_coeff    4    6     0.117728     3.218695  # C4C OCC
+pair_coeff    4    7     0.065999     3.500000  # C4C C2C
+pair_coeff    4    8     0.114890     3.618011  # C4C P
+pair_coeff    4    9     0.063447     3.304542  # C4C FP
+pair_coeff    4   10     0.034733     2.727820  # C4C Li
+pair_coeff    5    5     0.015000     2.420000  # HCC HCC
+pair_coeff    5    6     0.056125     2.676416  # HCC OCC
+pair_coeff    5    7     0.031464     2.910326  # HCC C2C
+pair_coeff    5    8     0.054772     3.008455  # HCC P
+pair_coeff    5    9     0.030248     2.747799  # HCC FP
+pair_coeff    5   10     0.016559     2.268242  # HCC Li
+pair_coeff    6    6     0.210000     2.960000  # OCC OCC
+pair_coeff    6    7     0.117728     3.218695  # OCC C2C
+pair_coeff    6    8     0.204939     3.327221  # OCC P
+pair_coeff    6    9     0.113176     3.038947  # OCC FP
+pair_coeff    6   10     0.061957     2.508577  # OCC Li
+pair_coeff    7    7     0.065999     3.500000  # C2C C2C
+pair_coeff    7    8     0.114890     3.618011  # C2C P
+pair_coeff    7    9     0.063447     3.304542  # C2C FP
+pair_coeff    7   10     0.034733     2.727820  # C2C Li
+pair_coeff    8    8     0.200000     3.740000  # P P
+pair_coeff    8    9     0.110448     3.415963  # P FP
+pair_coeff    8   10     0.060463     2.819794  # P Li
+pair_coeff    9    9     0.060994     3.120000  # FP FP
+pair_coeff    9   10     0.033390     2.575484  # FP Li
+pair_coeff   10   10     0.018279     2.126000  # Li Li
+include params.inc                  # REQUIRED again: write_data only stores the diagonal (i i) pair coeffs, so the
+# generated by render_params.py -- salt pf6; do not hand-edit
+# q_scale 0.860000 (x0.860000 on data.lmp charges)  sigma_li_oec 2.147000  sigma_li_odmc 2.133000  sigma_li_fp 2.210000  sigma_an_solv_scale 0.952000
+set type 10 charge 0.86000000   # Li  (data.lmp 1.000000)
+Setting atom values ...
+  20 settings made for charge
+set type 8 charge 1.15240000   # P  (data.lmp 1.340000)
+Setting atom values ...
+  20 settings made for charge
+set type 9 charge -0.33540000   # FP  (data.lmp -0.390000)
+Setting atom values ...
+  120 settings made for charge
+pair_coeff 6 10 0.06195636 2.147000   # Li-OCC  (sigma_li_oec; geometric sigma 2.508577)
+pair_coeff 2 10 0.06195636 2.133000   # Li-OCD  (sigma_li_odmc; geometric sigma 2.508577)
+pair_coeff 9 10 0.03339026 2.210000   # Li-FP  (sigma_li_fp; geometric sigma 2.575484)
+pair_coeff 1 9 0.08002731 3.256341   # FP-COC  (sigma_an_solv_scale; geometric sigma 3.420526)
+pair_coeff 2 9 0.11317570 2.893078   # FP-OCD  (sigma_an_solv_scale; geometric sigma 3.038947)
+pair_coeff 3 9 0.10182819 2.912560   # FP-OSC  (sigma_an_solv_scale; geometric sigma 3.059412)
+pair_coeff 4 9 0.06344717 3.145924   # FP-C4C  (sigma_an_solv_scale; geometric sigma 3.304542)
+pair_coeff 5 9 0.03024748 2.615905   # FP-HCC  (sigma_an_solv_scale; geometric sigma 2.747799)
+pair_coeff 6 9 0.11317570 2.893078   # FP-OCC  (sigma_an_solv_scale; geometric sigma 3.038947)
+pair_coeff 7 9 0.06344717 3.145924   # FP-C2C  (sigma_an_solv_scale; geometric sigma 3.304542)
+                                    # Li-O / Li-FP overrides are NOT in data.nvt_start.lmp. The 'set type charge'
+                                    # lines set absolute values, so re-applying them is harmless.
+
+fix SHAKE all shake 0.0001 20 0 b 4 # constrain bond type 4 (X-H) rigid
+Finding SHAKE clusters ...
+       0 = # of size 2 clusters
+     300 = # of size 3 clusters
+     238 = # of size 4 clusters
+       0 = # of frozen angles
+  find clusters CPU = 0.001 seconds
+
+neighbor 2.0 bin                    # 2A skin distance for neighbor list, binned search
+
+timestep 2.0
+
+variable TK equal 298.15            # 25C target temperature
+
+# no minimize, no velocity create: continue from the equilibrated state (velocities are in the data file)
+
+fix TSTAT all nvt temp ${TK} ${TK} 200
+fix TSTAT all nvt temp 298.15 ${TK} 200
+fix TSTAT all nvt temp 298.15 298.15 200
+
+thermo 1000                         # print thermo output every 1000 steps
+thermo_style custom step cpu etotal ke pe evdwl ecoul elong temp press vol density
+
+dump TRAJ all custom 2500 dump.prod.lammpstrj id mol type element q xu yu zu
+                                     # unwrapped coords + charge, every 2500 steps (5 ps) - for MSD
+dump_modify TRAJ element COC OCD OSC C4C HCC OCC C2C P FP Li   # matches data.lmp type order (1-10)
+
+restart 250000 restart.prod1.lmp restart.prod2.lmp
+                                     # alternating restart files every 0.5 ns
+
+run 30000
+PPPM initialization ...
+  using 12-bit tables for long-range coulomb
+  G vector (1/distance) = 0.2536436
+  grid = 15 15 15
+  stencil order = 5
+  estimated absolute RMS force accuracy = 0.020826152
+  estimated relative force accuracy = 6.2717339e-05
+  using double precision FFTW3
+  3d grid and FFT values/proc = 1300 180
+Generated 0 of 45 mixed pair_coeff terms from geometric mixing rule
+Last active /omp style is kspace_style pppm/omp
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 12
+  ghost atom cutoff = 12
+  binsize = 6, bins = 6 6 6
+  1 neighbor lists, perpetual/occasional/extra = 1 0 0
+  (1) pair lj/cut/coul/long/omp, perpetual
+      attributes: half, newton on, omp
+      pair build: half/bin/newton/omp
+      stencil: half/bin/3d
+      bin: standard
+Per MPI rank memory allocation (min/avg/max) = 15.2 | 15.21 | 15.22 Mbytes
+   Step          CPU           TotEng         KinEng         PotEng         E_vdwl         E_coul         E_long          Temp          Press          Volume        Density    
+         0   0             -5740.1486      2263.4042     -8003.5528     -1996.5926      13009.215     -21435.519      286.64598      4321.2764      34759.345      1.2882624    
+      1000   1.0410638     -5568.2161      2414.9227     -7983.1388     -2058.1791      13051.597     -21438.304      305.83486     -1293.175       34759.345      1.2882624    
+      2000   2.0424065     -5636.2809      2379.8222     -8016.1031     -2023.7959      13043.205     -21442.423      301.3896      -409.92292      34759.345      1.2882624    
+      3000   3.026083      -5692.8972      2344.2509     -8037.1481     -2023.0923      13032.219     -21441.854      296.88471      1039.5489      34759.345      1.2882624    
+      4000   4.1596707     -5718.1087      2337.3983     -8055.507      -2020.6485      13022.776     -21437.883      296.01688      300.81815      34759.345      1.2882624    
+      5000   5.6736503     -5625.951       2391.6385     -8017.5895     -2032.2205      13040.315     -21435.143      302.88605     -516.88714      34759.345      1.2882624    
+      6000   7.193005      -5662.8583      2309.4662     -7972.3245     -1995.4513      13021.047     -21436.25       292.47945      117.73494      34759.345      1.2882624    
+      7000   8.7192642     -5702.1416      2308.3179     -8010.4595     -2028.4797      13040.849     -21439.241      292.33402     -1130.2733      34759.345      1.2882624    
+      8000   10.253086     -5719.2546      2301.8987     -8021.1533     -2036.0192      13020.128     -21439.041      291.52107     -562.34292      34759.345      1.2882624    
+      9000   11.771587     -5653.0036      2379.2527     -8032.2563     -2051.4562      13053.446     -21439.687      301.31747      1076.792       34759.345      1.2882624    
+     10000   13.288991     -5725.1978      2303.1336     -8028.3314     -2056.3506      13053.424     -21441.328      291.67746     -28.034652      34759.345      1.2882624    
+     11000   14.810849     -5692.9006      2350.4233     -8043.3239     -2038.2504      13036.351     -21439.077      297.6664      -589.24536      34759.345      1.2882624    
+     12000   16.307503     -5739.3383      2344.779      -8084.1173     -2042.6733      13050.096     -21436.244      296.95159      1242.2808      34759.345      1.2882624    
+     13000   17.822105     -5626.9046      2380.4637     -8007.3683     -2015.5596      13031.765     -21444.633      301.47083     -200.81626      34759.345      1.2882624    
+     14000   19.346373     -5706.8582      2315.0678     -8021.926      -2017.42        13032.081     -21441.791      293.18885      1419.9647      34759.345      1.2882624    
+     15000   20.857982     -5603.5006      2351.3871     -7954.8877     -2006.5453      13031.15      -21434.638      297.78847     -311.74767      34759.345      1.2882624    
+     16000   22.381128     -5578.0736      2373.6897     -7951.7632     -2055.3856      13057.874     -21438.39       300.61295     -572.3017       34759.345      1.2882624    
+     17000   23.872451     -5650.9655      2353.1059     -8004.0713     -1999.0494      13041.803     -21439.08       298.00613      532.21143      34759.345      1.2882624    
+     18000   25.365042     -5675.2658      2280.3643     -7955.6301     -2033.8561      13042.714     -21434.185      288.79387     -827.56463      34759.345      1.2882624    
+     19000   26.860197     -5675.7068      2357.6887     -8033.3955     -2018.2676      13005.413     -21446.994      298.58652      1.4037537      34759.345      1.2882624    
+     20000   28.438503     -5622.9311      2353.4923     -7976.4234     -2018.3941      13050.275     -21439.732      298.05507      590.61613      34759.345      1.2882624    
+     21000   29.958093     -5685.1934      2368.6221     -8053.8156     -2027.1433      13006.291     -21442.391      299.97117     -572.21524      34759.345      1.2882624    
+     22000   31.47972      -5556.9348      2435.536      -7992.4708     -1990.6971      13004.56      -21438.778      308.4454      -747.58043      34759.345      1.2882624    
+     23000   33.011601     -5678.1798      2386.6305     -8064.8103     -1992.6009      13003.94      -21444.147      302.25182      625.51265      34759.345      1.2882624    
+     24000   34.520463     -5703.7812      2320.6612     -8024.4424     -1980.5561      13040.441     -21432.279      293.89722      90.011692      34759.345      1.2882624    
+     25000   36.047447     -5525.519       2397.7424     -7923.2615     -2004.9356      13013.53      -21438.92       303.65908      1181.3964      34759.345      1.2882624    
+     26000   37.622051     -5675.7348      2342.1643     -8017.899      -2022.6859      13036.44      -21439.358      296.62045     -1516.2176      34759.345      1.2882624    
+     27000   39.132462     -5655.6881      2381.4267     -8037.1148     -2043.192       13022.036     -21444.162      301.59279      541.50943      34759.345      1.2882624    
+     28000   40.658361     -5629.9249      2374.7401     -8004.665      -2040.3896      13039.916     -21442.627      300.74598     -180.41607      34759.345      1.2882624    
+     29000   42.179114     -5650.2977      2379.1347     -8029.4324     -2042.1259      13030.275     -21434.483      301.30252     -843.49856      34759.345      1.2882624    
+     30000   43.704159     -5654.1289      2421.1541     -8075.283      -1974.1212      12989.851     -21438.572      306.62402      463.01941      34759.345      1.2882624    
+Loop time of 43.7048 on 24 procs for 30000 steps with 3088 atoms
+
+Performance: 118.614 ns/day, 0.202 hours/ns, 686.424 timesteps/s, 2.120 Matom-step/s
+95.6% CPU use with 24 MPI tasks x 1 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 15.851     | 17.218     | 18.852     |  15.9 | 39.40
+Bond    | 1.3149     | 1.4614     | 1.71       |   8.4 |  3.34
+Kspace  | 10.262     | 12.007     | 13.497     |  19.8 | 27.47
+Neigh   | 3.3867     | 3.3918     | 3.3962     |   0.1 |  7.76
+Comm    | 5.1737     | 5.2229     | 5.2608     |   1.0 | 11.95
+Output  | 0.0063485  | 0.0085366  | 0.010822   |   1.5 |  0.02
+Modify  | 3.9616     | 3.9991     | 4.0415     |   1.3 |  9.15
+Other   |            | 0.3962     |            |       |  0.91
+
+Nlocal:        128.667 ave         141 max         117 min
+Histogram: 1 1 5 3 1 5 3 3 1 1
+Nghost:        3887.83 ave        3922 max        3868 min
+Histogram: 5 1 5 4 2 2 1 1 2 1
+Neighs:        41270.8 ave       48805 max       37008 min
+Histogram: 4 2 6 4 1 2 3 1 0 1
+
+Total # of neighbors = 990500
+Ave neighs/atom = 320.75777
+Ave special neighs/atom = 7.1839378
+Neighbor list builds = 1966
+Dangerous builds = 0
+
+write_data data.prod_end.lmp
+System init for write_data ...
+PPPM initialization ...
+  using 12-bit tables for long-range coulomb
+  G vector (1/distance) = 0.2536436
+  grid = 15 15 15
+  stencil order = 5
+  estimated absolute RMS force accuracy = 0.020826152
+  estimated relative force accuracy = 6.2717339e-05
+  using double precision FFTW3
+  3d grid and FFT values/proc = 1300 180
+Generated 0 of 45 mixed pair_coeff terms from geometric mixing rule
+Last active /omp style is kspace_style pppm/omp
+WARNING: Not all mixed pair coeffs generated from mixing. Use write_data with 'pair ij' option to store all pair coeffs. (src/write_data.cpp:376)
+Total wall time: 0:00:43

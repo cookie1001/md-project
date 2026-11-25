@@ -75,8 +75,8 @@ for the salt. Without a viscosity only the uncorrected values are printed.
 from every frame before the MSDs are computed, so the diffusion coefficients
 are not contaminated by net translation of the box contents. It assumes the
 trajectory coordinates are unwrapped, as the MSD itself already requires. It
-applies to the MSD/D values only; densities, RDFs and solvation analysis use
-the untouched coordinates.
+changes the MSD/D values only; densities, RDFs and solvation analysis see the
+same rigid shift, which leaves every distance and volume unchanged.
 
 [1] Cohen et al. (2023), SolvationAnalysis, JOSS 8(84), 5183.
     https://doi.org/10.21105/joss.05183
@@ -149,6 +149,10 @@ def main():
                     help=f"number of bins for the Li-X g(r) used to find the solvation cutoffs, over 0-{RDF_RANGE_A:g} A "
                          f"(default {RDF_NBINS_DEFAULT} = 0.1 A bins). Passed straight to solvation_analysis; a larger value "
                          f"(e.g. 500 = 0.02 A) removes the 0.1 A steps in the cutoff")
+    ap.add_argument("--cutoff-max", type=float, default=4.0,
+                    help="upper edge (A) of the first-trough search for the solvation cutoffs; the search runs over "
+                         "1.5 A to this value (default 4.0 = solvation_analysis' own default). Use the same value as "
+                         "analyse_run.py (5 for the report) so every CN follows one rule")
     ap.add_argument("--plot-trough", action="store_true",
                     help="also save solvation_analysis' own trough-finding diagnostic plot per solvent (raw RDF, the smoothed RDF "
                          "it searched, peaks/troughs, chosen cutoff) as <out>_rdf_trough_<solvent>.png")
@@ -162,6 +166,7 @@ def main():
         raise SystemExit(f"--rdf-nbins must be >= 20, got {args.rdf_nbins}")
     rdf_init_kwargs = {"norm": "rdf", "range": (0.0, RDF_RANGE_A), "nbins": args.rdf_nbins}
     print(f"RDF bins for cutoffs: {args.rdf_nbins} over 0-{RDF_RANGE_A:g} A ({RDF_RANGE_A / args.rdf_nbins:.3f} A/bin)")
+    print(f"Cutoff trough search: 1.5-{args.cutoff_max:g} A (fallback 3.0 A = trough NOT found)")
 
     u, cations, anions = load_trajectory(
         args.dump, args.data, args.cation_sel, args.anion_sel,
@@ -204,13 +209,16 @@ def main():
     site = {"EC": "carbonyl O", "DMC": "carbonyl O", anion_label: "anion coordinating atoms"}
 
     # --- MSDs, optionally with whole-system COM drift removed ---
-    # The transformation is only active while the MSDs are computed, so the
-    # density, RDFs and solvation analysis below see untouched coordinates.
+    # The in-memory reader applies the shift to every frame permanently, so the
+    # density, RDFs and solvation analysis below also see shifted coordinates.
+    # A rigid translation changes no distance or volume, so they are unaffected.
     drift_tf = None
     if args.drift:
         drift_tf = COMDriftRemover(u.atoms)
-        u.trajectory.add_transformations(drift_tf)
+        # active BEFORE add_transformations: the in-memory reader applies the
+        # transformation to every frame once, at the moment it is added
         drift_tf.active = True
+        u.trajectory.add_transformations(drift_tf)
         print("COM drift removal: ON (whole-system, mass-weighted)")
     else:
         print("COM drift removal: off")
@@ -260,7 +268,7 @@ def main():
         cations,
         {"EC": ec_coord, "DMC": dmc_coord, anion_label: anion_coord},
         solute_name="Li",
-        kernel_kwargs={"default": 3.0, "failure_behavior": "warn"},
+        kernel_kwargs={"default": 3.0, "failure_behavior": "warn", "cutoff_region": (1.5, args.cutoff_max)},
         rdf_init_kwargs=dict(rdf_init_kwargs),
     )
     solute.run()
@@ -333,7 +341,7 @@ def main():
         cations,
         {"EC": ec_mol, "DMC": dmc_mol, anion_label: anion_mol},
         solute_name="Li",
-        kernel_kwargs={"default": 3.0, "failure_behavior": "warn"},
+        kernel_kwargs={"default": 3.0, "failure_behavior": "warn", "cutoff_region": (1.5, args.cutoff_max)},
         rdf_init_kwargs=dict(rdf_init_kwargs),
     )
     solute_mol.run()

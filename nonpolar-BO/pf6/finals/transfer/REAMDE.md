@@ -1,0 +1,1 @@
+Transferability test of structural analysis onto default-style fftool generated input
