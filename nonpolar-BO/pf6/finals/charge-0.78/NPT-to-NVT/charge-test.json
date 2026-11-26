@@ -1,0 +1,43 @@
+{
+ "label": "charge-test",
+ "machine": "PGR9X3D50T",
+ "seed": 1,
+ "salt": "pf6",
+ "when": "2026-11-26T22:01:33",
+ "dump": "dump.lammpstrj",
+ "start_step": 500000,
+ "stride": 1,
+ "n_frames": 2001,
+ "rdf_nbins": 100,
+ "cutoff_max": 5.0,
+ "params": null,
+ "observables": {
+  "density": 1.2842108002878372,
+  "density_drift_pct": 0.04664534009163852,
+  "cn_ec": 2.6721056138597374,
+  "cn_dmc": 1.264026320173247,
+  "cn_anion": 0.07915209062135599,
+  "f_ec": 0.6788658659421211
+ },
+ "cutoffs": {
+  "EC": 2.6500000000000004,
+  "DMC": 2.6500000000000004,
+  "ANION": 2.45
+ },
+ "cutoff_fallback": {
+  "EC": false,
+  "DMC": false,
+  "ANION": false
+ },
+ "warnings": [],
+ "theta_terms": {
+  "f_ec": 0.6788658659421211,
+  "t_density": 0.5521792112884442,
+  "t_fec": 0.6150322833856493,
+  "t_cn_ec": 0.00014654588692106373,
+  "t_cn_dmc": 0.020743580902646594,
+  "t_cn_anion": 0.5383655508466544,
+  "theta": 1.7264671723103153
+ },
+ "objective_hash": "e41a687a3b"
+}

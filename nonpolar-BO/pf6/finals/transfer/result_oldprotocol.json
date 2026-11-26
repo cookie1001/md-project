@@ -1,0 +1,43 @@
+{
+ "label": "m3_oldprotocol",
+ "machine": "PGR9X3D50T",
+ "seed": 1,
+ "salt": "pf6",
+ "when": "2026-11-26T18:26:25",
+ "dump": "dump.lammpstrj",
+ "start_step": 1000000,
+ "stride": 1,
+ "n_frames": 2001,
+ "rdf_nbins": 100,
+ "cutoff_max": 5.0,
+ "params": null,
+ "observables": {
+  "density": 1.2902468626045536,
+  "density_drift_pct": -0.02373651084671679,
+  "cn_ec": 2.7182825254039646,
+  "cn_dmc": 1.1108195902048976,
+  "cn_anion": 0.19880059970014993,
+  "f_ec": 0.7099007661151739
+ },
+ "cutoffs": {
+  "EC": 2.55,
+  "DMC": 2.55,
+  "ANION": 2.3500000000000005
+ },
+ "cutoff_fallback": {
+  "EC": false,
+  "DMC": false,
+  "ANION": false
+ },
+ "warnings": [],
+ "theta_terms": {
+  "f_ec": 0.7099007661151739,
+  "t_density": 0.037427546317724505,
+  "t_fec": 0.038343395717319914,
+  "t_cn_ec": 0.0033968527674637676,
+  "t_cn_dmc": 8.427992400601364e-05,
+  "t_cn_anion": 0.005069354603058292,
+  "theta": 0.0843214293295725
+ },
+ "objective_hash": "e41a687a3b"
+}
