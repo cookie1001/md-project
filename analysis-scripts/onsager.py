@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 onsager.py -- collective transport from NVT production dumps (one per replicate):
-Onsager transport coefficients, conductivity, ionicity, transference number, self-diffusion, and a check on
-centre-of-mass drift.
+Onsager transport coefficients, conductivity, ionicity, transference number, current fraction, self-diffusion,
+plus diagnostic plots and CSVs of every curve.
 
 Everything is in the frame of the whole system's centre of mass (barycentric frame), which is the frame the Onsager
 formulas assume. The system COM is computed every frame from ALL atoms with their masses.
@@ -10,26 +10,40 @@ formulas assume. The system COM is computed every frame from ALL atoms with thei
     python onsager.py s1/dump.prod.lammpstrj s2/dump.prod.lammpstrj ... \
         --data s1/data.nvt_start.lmp --cation-sel "type 10" --anion-sel "type 8" --start-step 0 --out onsager
 
-  --data must carry the SCALED charges (data.nvt_start.lmp written by the NPT run); the charges used are printed.
+  --data must carry the charges the simulation actually ran with (for a scaled-charge model: the data file written
+    by write_data AFTER scaling). The charges used are printed, and a warning is given if they are exactly +-1.
   --anion-sel picks ONE atom per anion (P) -- PF6 is symmetric so P sits at the anion's centre of mass.
-  Each dump may have its own data file (--data accepts one file per dump, or one shared file).
+  Each dump may have its own data file (--data accepts one file per dump, or one shared file). The atom types in the
+    first dump frame are checked against the data file, so a shared data file with a different atom order is caught.
+  The dump must contain unwrapped coordinates (xu yu zu) or image flags (ix iy iz); wrapped-only dumps are refused.
 
 Definitions, with X_i(t) = sum over ions of species i of r(t) - N_i * R_com(t):
   Z_ij(tau)   = < [X_i(t+tau)-X_i(t)] . [X_j(t+tau)-X_j(t)] >            (collective cross-displacement, A^2)
   L_ij        = slope(Z_ij) / (6 kB T V)                                (Onsager coefficient)
-  sigma       = e^2 / (6 kB T V) * sum_ij q_i q_j slope(Z_ij)           (conductivity)
+  sigma_ij    = e^2 q_i q_j L_ij ;  sigma = s++ + s-- + 2 s+-            (conductivity and its parts)
   sigma_NE    = e^2 / (kB T V) * (N+ q+^2 D+ + N- q-^2 D-)              (Nernst-Einstein, no correlations)
-  ionicity    = sigma / sigma_NE      (charge scale cancels: same q in both)
-  t+ (Onsager)= (q+^2 s++ + q+ q- s+-) / (q+^2 s++ + q-^2 s-- + 2 q+ q- s+-)
+  ionicity    = sigma / sigma_NE
+  t+ (Onsager)= (s++ + s+-) / sigma                                      (transference number)
+  rho+        = (s++ s-- - s+-^2) / (s-- sigma)                          (steady-state current fraction: what
+                                                                          potentiostatic polarisation measures)
   t+ (D-based)= D+ / (D+ + D-)        (ignores correlations; for comparison with NMR-style estimates)
-  Distinct parts: s_ii(distinct) = s_ii - N_i * 6 D_i  (correlations between DIFFERENT ions of the same species)
-No Yeh-Hummer correction is applied to anything here (D is reported uncorrected so the ionicity is self-consistent).
+  Distinct parts: L_ii(distinct) = L_ii - N_i * 6 D_i / (6 kB T V)  (correlations between DIFFERENT ions of a species)
+Self-diffusion is fitted over the SAME window as the collective curves by default, so that ionicity and the distinct
+parts are not mixing fit windows. No Yeh-Hummer correction is applied to anything here.
+
+Summary: per-run mean +- standard error, and for the ratios (ionicity, t+, rho+) also the ratio of the run-averaged
+slopes +- jackknife standard error. The ratio-of-means value is the better estimate: per-run ratios divide by a noisy
+denominator, which biases their average.
 """
 import argparse, csv, os, sys
 import numpy as np
 import MDAnalysis as mda
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 KB = 1.380649e-23; E = 1.602176634e-19
+C_CAT, C_AN, C_X, INK, INK2 = "#257de0", "#f47230", "#00b894", "#1f1f1f", "#6b6b6b"
 
 ap = argparse.ArgumentParser()
 ap.add_argument("dumps", nargs="+")
@@ -41,38 +55,95 @@ ap.add_argument("--timestep-fs", type=float, default=2.0, help="MD timestep; fra
 ap.add_argument("--T", type=float, default=298.15)
 ap.add_argument("--fit-start-ns", type=float, default=1.0)
 ap.add_argument("--fit-end-ns", type=float, default=10.0, help="collective MSDs get noisy fast: keep this well under the run length")
-ap.add_argument("--self-fit-end-frac", type=float, default=0.4, help="self-diffusion fit end, fraction of the curve")
+ap.add_argument("--self-fit-end-ns", type=float, default=None, help="self-diffusion fit end (default: same as the collective fit)")
+ap.add_argument("--smooth-ps", type=float, default=250.0, help="moving-average width for the running-slope plots")
+ap.add_argument("--no-plots", action="store_true")
 ap.add_argument("--out", default="onsager")
 a = ap.parse_args()
 if len(a.data) not in (1, len(a.dumps)): sys.exit("--data: give one file, or one per dump")
 os.makedirs(a.out, exist_ok=True)
 
 
+# ---------------------------------------------------------------- numerics
 def msd_fft(x):
-    """Time-origin-averaged MSD of a (T, 3) series via FFT (the standard O(T log T) algorithm)."""
-    T = len(x); d = np.square(x).sum(1); d = np.append(d, 0.0)
-    s2 = np.zeros(T)
-    for k in range(x.shape[1]):
-        F = np.fft.fft(x[:, k], n=2 * T)
-        s2 += np.fft.ifft(F * F.conjugate())[:T].real
-    s2 /= (T - np.arange(T))
-    q = 2 * d.sum(); s1 = np.zeros(T)
-    for m in range(T):
-        q -= d[m - 1] + d[T - m]; s1[m] = q / (T - m)
+    """Time-origin-averaged MSD of a (T, ..., 3) series via FFT; returns (T, ...).
+    Same algorithm as tidynamics.msd / MDAnalysis EinsteinMSD(fft=True), vectorised over the middle axes."""
+    T = x.shape[0]; lag = np.arange(T); norm = (T - lag).reshape((T,) + (1,) * (x.ndim - 2))
+    F = np.fft.rfft(x, n=2 * T, axis=0)
+    s2 = np.fft.irfft(F * F.conj(), n=2 * T, axis=0)[:T].sum(-1) / norm
+    d = np.square(x).sum(-1)
+    c = np.concatenate([np.zeros((1,) + d.shape[1:]), np.cumsum(d, 0)])     # c[k] = sum of d[:k]
+    s1 = (c[T - lag] + c[T] - c[lag]) / norm
     return s1 - 2 * s2
 
 
-def slope(t_ps, y, t0_ns, t1_ns):
+def fit(t_ps, y, t0_ns, t1_ns):
+    """Straight-line fit over [t0, t1] ns. Returns (slope in m^2/s, slope A^2/ps, intercept A^2)."""
     m = (t_ps >= t0_ns * 1e3) & (t_ps <= t1_ns * 1e3)
     if m.sum() < 5: sys.exit(f"fit window {t0_ns}-{t1_ns} ns has <5 points")
-    return np.polyfit(t_ps[m], y[m], 1)[0] * 1e-8      # A^2/ps -> m^2/s
+    k, b = np.polyfit(t_ps[m], y[m], 1)
+    return k * 1e-8, k, b                                                    # A^2/ps -> m^2/s
 
 
+def running_slope(t_ps, y, width_ps):
+    """Local d(y)/dt, smoothed with a moving average. Flat = diffusive regime."""
+    g = np.gradient(y, t_ps); w = max(1, int(round(width_ps / (t_ps[1] - t_ps[0]))))
+    return np.convolve(g, np.ones(w) / w, mode="same")
+
+
+def derived(scc, saa, sca, Dc, Da, V, Nc, Na, qc, qa):
+    """All transport quantities from slopes (m^2/s), D (m^2/s), volume (m^3), counts and charges."""
+    pre = 1 / (6 * KB * a.T * V)
+    Lpp, Lmm, Lpm = pre * scc, pre * saa, pre * sca
+    spp, smm, spm = qc * qc * Lpp, qa * qa * Lmm, qc * qa * Lpm                # charge-weighted parts (/e^2)
+    tot = spp + smm + 2 * spm
+    sigma = E**2 * tot
+    sigma_ne = E**2 / (KB * a.T * V) * (Nc * qc**2 * Dc + Na * qa**2 * Da)
+    return dict(D_cation=Dc, D_anion=Da,
+                sigma_mS_cm=sigma * 10, sigma_full_charge_mS_cm=E**2 * (Lpp + Lmm - 2 * Lpm) * 10,
+                sigma_NE_mS_cm=sigma_ne * 10, ionicity=sigma / sigma_ne,
+                t_plus_onsager=(spp + spm) / tot, rho_plus=(spp * smm - spm**2) / (smm * tot), t_plus_D=Dc / (Dc + Da),
+                L_pp=Lpp, L_mm=Lmm, L_pm=Lpm,
+                L_pp_distinct=pre * (scc - Nc * 6 * Dc), L_mm_distinct=pre * (saa - Na * 6 * Da))
+
+
+# ---------------------------------------------------------------- input checks
+def read_first_frame(dump):
+    """Column names and the first frame's id -> type map, read straight from the dump."""
+    with open(dump) as f:
+        n = None
+        for line in f:
+            if line.startswith("ITEM: NUMBER OF ATOMS"): n = int(next(f))
+            elif line.startswith("ITEM: ATOMS"):
+                cols = line.split()[2:]
+                rows = [next(f).split() for _ in range(n)]
+                break
+        else: sys.exit(f"{dump}: no ITEM: ATOMS block found")
+    types = {int(r[cols.index("id")]): r[cols.index("type")] for r in rows} if {"id", "type"} <= set(cols) else None
+    return cols, types
+
+
+def open_universe(dump, data):
+    cols, dump_types = read_first_frame(dump)
+    if {"xu", "yu", "zu"} <= set(cols): kw = dict(lammps_coordinate_convention="unwrapped")
+    elif {"ix", "iy", "iz"} <= set(cols): kw = dict(unwrap_images=True)
+    else: sys.exit(f"{dump}: only wrapped coordinates (no xu/yu/zu, no ix/iy/iz) -- MSDs would be meaningless")
+    u = mda.Universe(data, dump, topology_format="DATA", format="LAMMPSDUMP", **kw)
+    if dump_types is not None:
+        bad = sum(dump_types.get(int(i)) != str(t) for i, t in zip(u.atoms.ids, u.atoms.types))
+        if bad: sys.exit(f"{dump}: {bad} atoms have a different type in the dump than in {data} -- wrong data file for this run")
+    else: print("    (dump has no id/type columns; atom order vs data file not checked)")
+    return u
+
+
+# ---------------------------------------------------------------- one replicate
 def run_one(dump, data):
-    u = mda.Universe(data, dump, topology_format="DATA", format="LAMMPSDUMP")
+    u = open_universe(dump, data)
     cat, an = u.select_atoms(a.cation_sel), u.select_atoms(a.anion_sel)
     if len(cat) == 0 or len(an) == 0: sys.exit("cation/anion selection matched nothing")
     q_c = float(cat.charges[0]); q_a = float(sum(r.atoms.charges.sum() for r in an.residues) / len(an.residues))
+    if abs(abs(q_c) - 1) < 1e-6:
+        print("    WARNING: cation charge is exactly +1. If this model uses scaled charges, --data is the wrong file.")
     step0 = u.trajectory[0].data["step"]; dstep = u.trajectory[1].data["step"] - step0
     dt_ps = dstep * a.timestep_fs / 1000 * a.stride
     f0 = max(0, -(-(a.start_step - step0) // dstep))
@@ -83,64 +154,144 @@ def run_one(dump, data):
         pc, pa = cat.positions, an.positions
         Xc.append(pc.sum(0) - Nc * R); Xa.append(pa.sum(0) - Na * R)
         Rc.append(pc - R); Ra.append(pa - R); com.append(R); vol.append(np.prod(ts.dimensions[:3]))
-    Xc, Xa, Rc, Ra, com = map(np.asarray, (Xc, Xa, Rc, Ra, com))
-    V = float(np.mean(vol)) * 1e-30; n = len(Xc); t = np.arange(n) * dt_ps
+    Xc, Xa, Rc, Ra, com = (np.asarray(v, dtype=np.float64) for v in (Xc, Xa, Rc, Ra, com))
+    V = float(np.mean(vol)) * 1e-30; n = len(Xc); t = np.arange(n) * dt_ps; L_ns = t[-1] / 1e3
 
     Zcc, Zaa = msd_fft(Xc), msd_fft(Xa); Zca = 0.5 * (msd_fft(Xc + Xa) - Zcc - Zaa)
-    self_c = np.mean([msd_fft(Rc[:, i]) for i in range(Nc)], 0)
-    self_a = np.mean([msd_fft(Ra[:, i]) for i in range(Na)], 0)
+    self_c, self_a = msd_fft(Rc).mean(1), msd_fft(Ra).mean(1)
 
-    s_end = min(a.fit_end_ns, 0.5 * t[-1] / 1e3)
-    scc, saa, sca = (slope(t, z, a.fit_start_ns, s_end) for z in (Zcc, Zaa, Zca))
-    se = a.self_fit_end_frac * t[-1] / 1e3
-    Dc, Da = slope(t, self_c, a.fit_start_ns, se) / 6, slope(t, self_a, a.fit_start_ns, se) / 6
+    s_end = min(a.fit_end_ns, 0.5 * L_ns)
+    d_end = min(a.self_fit_end_ns if a.self_fit_end_ns is not None else s_end, L_ns)
+    fits = {k: fit(t, z, a.fit_start_ns, s_end) for k, z in (("pp", Zcc), ("mm", Zaa), ("pm", Zca))}
+    fits["Dc"], fits["Da"] = fit(t, self_c, a.fit_start_ns, d_end), fit(t, self_a, a.fit_start_ns, d_end)
+    Dc, Da = fits["Dc"][0] / 6, fits["Da"][0] / 6
+    raw = dict(scc=fits["pp"][0], saa=fits["mm"][0], sca=fits["pm"][0], Dc=Dc, Da=Da, V=V, Nc=Nc, Na=Na, qc=q_c, qa=q_a)
 
-    pre = 1 / (6 * KB * a.T * V)
-    num = q_c**2 * scc + q_a**2 * saa + 2 * q_c * q_a * sca
-    sigma = E**2 * pre * num
-    sigma_full = E**2 * pre * (scc + saa - 2 * sca)                     # same dynamics, nominal +-1 charges
-    sigma_ne = E**2 / (KB * a.T * V) * (Nc * q_c**2 * Dc + Na * q_a**2 * Da)
     drift = np.linalg.norm(com - com[0], axis=1)
-    res = dict(dump=dump, n_frames=n, dt_ps=dt_ps, length_ns=t[-1] / 1e3, q_cation=q_c, q_anion=q_a, V_nm3=V * 1e27,
-               D_cation=Dc, D_anion=Da,
-               L_pp=pre * scc, L_mm=pre * saa, L_pm=pre * sca,
-               L_pp_distinct=pre * (scc - Nc * 6 * Dc), L_mm_distinct=pre * (saa - Na * 6 * Da),
-               sigma_mS_cm=sigma * 10, sigma_full_charge_mS_cm=sigma_full * 10, sigma_NE_mS_cm=sigma_ne * 10,
-               ionicity=sigma / sigma_ne,
-               t_plus_onsager=(q_c**2 * scc + q_c * q_a * sca) / num, t_plus_D=Dc / (Dc + Da),
-               com_drift_max_A=float(drift.max()), com_drift_end_A=float(drift[-1]),
-               fit_ns=f"{a.fit_start_ns}-{s_end:g}")
-    tag = os.path.basename(os.path.dirname(os.path.abspath(dump))) or "run"
-    with open(f"{a.out}/curves_{tag}.csv", "w", newline="") as f:
-        w = csv.writer(f); w.writerow(["lag_ps", "Z_pp", "Z_mm", "Z_pm", "msd_self_cation", "msd_self_anion"])
-        for row in zip(t, Zcc, Zaa, Zca, self_c, self_a): w.writerow([f"{v:.6g}" for v in row])
-    return tag, res
+    res = dict(n_frames=n, dt_ps=dt_ps, length_ns=L_ns, q_cation=q_c, q_anion=q_a, V_nm3=V * 1e27, **derived(**raw),
+               com_drift_max_A=float(drift.max()), fit_ns=f"{a.fit_start_ns}-{s_end:g}", self_fit_ns=f"{a.fit_start_ns}-{d_end:g}")
+    curves = dict(t=t, Zpp=Zcc, Zmm=Zaa, Zpm=Zca, self_c=self_c, self_a=self_a)
+    return res, raw, curves, fits, (s_end, d_end)
 
 
-results = []
-for i, d in enumerate(a.dumps):
+# ---------------------------------------------------------------- plots
+def style(ax, title, xlabel, ylabel):
+    ax.set_title(title, loc="left", fontsize=10, color=INK)
+    ax.set_xlabel(xlabel, color=INK2, fontsize=9); ax.set_ylabel(ylabel, color=INK2, fontsize=9)
+    ax.grid(color="#e6e6e6", lw=0.6); ax.set_axisbelow(True)
+    for s in ("top", "right"): ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"): ax.spines[s].set_color("#bdbdbd")
+    ax.tick_params(colors=INK2, labelsize=8)
+
+
+def shade(ax, t0, t1):
+    ax.axvspan(t0, t1, color="#f0f0f0", zorder=0, lw=0)
+
+
+def plot_run(tag, res, curves, fits, windows):
+    t, (s_end, d_end) = curves["t"], windows
+    tn = t / 1e3; xmax = min(t[-1] / 1e3, max(1.5 * s_end, 1.5 * d_end))
+    show = tn <= xmax
+    pre_mS = E**2 / (6 * KB * a.T * res["V_nm3"] * 1e-27) * 1e-8 * 10          # (A^2/ps of sum qqZ) -> mS/cm
+    qc, qa = res["q_cation"], res["q_anion"]
+    fig, axs = plt.subplots(2, 2, figsize=(11, 7.5), constrained_layout=True)
+
+    ax = axs[0, 0]; shade(ax, a.fit_start_ns, s_end)
+    for key, lab, c in (("Zpp", "cation-cation  Z++", C_CAT), ("Zmm", "anion-anion  Z--", C_AN), ("Zpm", "cation-anion  Z+-", C_X)):
+        _, k, b = fits[key[1:]]
+        ax.plot(tn[show], curves[key][show] / 1e3, color=c, lw=1.5, label=lab)
+        ax.plot(tn[show], (k * t[show] + b) / 1e3, color=c, lw=1, ls="--")
+    ax.legend(frameon=False, fontsize=8); style(ax, "Collective displacements (dashed: fit)", "lag (ns)", "Z (10³ Å²)")
+
+    ax = axs[0, 1]; shade(ax, a.fit_start_ns, s_end)
+    qz = qc * qc * curves["Zpp"] + qa * qa * curves["Zmm"] + 2 * qc * qa * curves["Zpm"]
+    ax.plot(tn[show], pre_mS * running_slope(t, qz, a.smooth_ps)[show], color=C_CAT, lw=1.5, label="running σ")
+    ax.axhline(res["sigma_mS_cm"], color=INK, lw=1, ls="--", label=f"fitted σ = {res['sigma_mS_cm']:.2f}")
+    ax.axhline(res["sigma_NE_mS_cm"], color=INK2, lw=1, ls=":", label=f"Nernst–Einstein σ = {res['sigma_NE_mS_cm']:.2f}")
+    ax.legend(frameon=False, fontsize=8)
+    style(ax, "Running conductivity (should flatten inside the shaded fit window)", "lag (ns)", "σ (mS/cm)")
+
+    ax = axs[1, 0]; shade(ax, a.fit_start_ns, d_end)
+    for key, fk, lab, c in (("self_c", "Dc", "cation", C_CAT), ("self_a", "Da", "anion", C_AN)):
+        _, k, b = fits[fk]
+        ax.plot(tn[show], curves[key][show], color=c, lw=1.5, label=lab)
+        ax.plot(tn[show], k * t[show] + b, color=c, lw=1, ls="--")
+    ax.legend(frameon=False, fontsize=8); style(ax, "Self MSD (dashed: fit)", "lag (ns)", "MSD (Å²)")
+
+    ax = axs[1, 1]; shade(ax, a.fit_start_ns, d_end)
+    for key, dk, lab, c in (("self_c", "D_cation", "cation", C_CAT), ("self_a", "D_anion", "anion", C_AN)):
+        ax.plot(tn[show], running_slope(t, curves[key], a.smooth_ps)[show] / 6 * 1e-8 * 1e10, color=c, lw=1.5, label=lab)
+        ax.axhline(res[dk] * 1e10, color=c, lw=1, ls="--")
+    ax.legend(frameon=False, fontsize=8)
+    style(ax, "Running self-diffusion coefficient (dashed: fitted D)", "lag (ns)", "D (10⁻¹⁰ m²/s)")
+
+    fig.suptitle(f"{tag}   σ {res['sigma_mS_cm']:.2f} mS/cm · ionicity {res['ionicity']:.3f} · "
+                 f"t+ {res['t_plus_onsager']:.3f} · ρ+ {res['rho_plus']:.3f}", x=0.01, ha="left", fontsize=11, color=INK)
+    fig.savefig(f"{a.out}/diag_{tag}.png", dpi=130); plt.close(fig)
+
+
+def plot_summary(tags, rows, pooled):
+    qs = [("sigma_mS_cm", "σ (mS/cm)"), ("ionicity", "ionicity"), ("t_plus_onsager", "t+ (Onsager)"), ("rho_plus", "ρ+ (current fraction)")]
+    fig, axs = plt.subplots(1, 4, figsize=(14, 3.6), constrained_layout=True)
+    x = np.arange(len(tags))
+    for ax, (k, lab) in zip(axs, qs):
+        v = np.array([r[k] for r in rows]); mu, se = pooled[k]
+        if np.isfinite(se): ax.axhspan(mu - se, mu + se, color="#e8f1fc", lw=0)
+        ax.axhline(mu, color=C_CAT, lw=1, ls="--")
+        ax.plot(x, v, "o", ms=8, color=C_CAT, mec="white", mew=2)
+        ax.set_xticks(x, tags, rotation=35, ha="right", fontsize=7)
+        style(ax, lab, "", "")
+    fig.suptitle("Per-run values  (dashed: pooled estimate, band: ± standard error)", x=0.01, ha="left", fontsize=11, color=INK)
+    fig.savefig(f"{a.out}/summary.png", dpi=130); plt.close(fig)
+
+
+# ---------------------------------------------------------------- main
+def make_tags(paths):
+    tags = [os.path.relpath(os.path.dirname(os.path.abspath(p))).replace(os.sep, "_").strip("._") or "run" for p in paths]
+    return [f"{tg}_{i}" if tags.count(tg) > 1 else tg for i, tg in enumerate(tags)]
+
+
+tags = make_tags(a.dumps); rows, raws = [], []
+for i, (d, tag) in enumerate(zip(a.dumps, tags)):
     data = a.data[0] if len(a.data) == 1 else a.data[i]
-    print(f"--- {d}  (data {data})", flush=True)
-    tag, r = run_one(d, data); results.append((tag, r))
+    print(f"--- {tag}: {d}  (data {data})", flush=True)
+    r, raw, curves, fits, windows = run_one(d, data); rows.append(r); raws.append(raw)
     print(f"    {r['n_frames']} frames x {r['dt_ps']:g} ps = {r['length_ns']:.1f} ns | q+ {r['q_cation']:+.3f} q- {r['q_anion']:+.3f}"
           f" | sigma {r['sigma_mS_cm']:.2f} mS/cm | ionicity {r['ionicity']:.3f} | t+ {r['t_plus_onsager']:.3f}"
-          f" | COM drift max {r['com_drift_max_A']:.2f} A")
+          f" | rho+ {r['rho_plus']:.3f} | COM drift max {r['com_drift_max_A']:.2g} A")
+    with open(f"{a.out}/curves_{tag}.csv", "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["lag_ps", "Z_pp", "Z_mm", "Z_pm", "msd_self_cation", "msd_self_anion"])
+        for row in zip(*(curves[k] for k in ("t", "Zpp", "Zmm", "Zpm", "self_c", "self_a"))):
+            w.writerow([f"{v:.6g}" for v in row])
+    if not a.no_plots: plot_run(tag, r, curves, fits, windows)
 
-keys = [k for k in results[0][1] if isinstance(results[0][1][k], float)]
 with open(f"{a.out}/onsager_runs.csv", "w", newline="") as f:
-    w = csv.writer(f); w.writerow(["run"] + list(results[0][1].keys()))
-    for tag, r in results: w.writerow([tag] + list(r.values()))
+    w = csv.writer(f); w.writerow(["run", "dump"] + list(rows[0].keys()))
+    for tag, d, r in zip(tags, a.dumps, rows): w.writerow([tag, d] + list(r.values()))
 
-n = len(results)
-print(f"\n=== {n} run(s): mean +- standard error over runs (sd/sqrt(n)) ===")
+# pooled estimate: everything recomputed from run-averaged slopes; jackknife (leave one run out) for its error
+n = len(rows)
+def pool(idx): return derived(**{k: np.mean([raws[i][k] for i in idx]) for k in raws[0]})
+full = pool(range(n))
+if n > 1:
+    jk = [pool([j for j in range(n) if j != i]) for i in range(n)]
+    pooled = {k: (full[k], np.sqrt((n - 1) / n * sum((x[k] - np.mean([y[k] for y in jk]))**2 for x in jk))) for k in full}
+else: pooled = {k: (full[k], np.nan) for k in full}
+
 show = ["D_cation", "D_anion", "sigma_mS_cm", "sigma_full_charge_mS_cm", "sigma_NE_mS_cm", "ionicity",
-        "t_plus_onsager", "t_plus_D", "L_pp", "L_mm", "L_pm", "L_pp_distinct", "L_mm_distinct", "com_drift_max_A"]
+        "t_plus_onsager", "rho_plus", "t_plus_D", "L_pp", "L_mm", "L_pm", "L_pp_distinct", "L_mm_distinct"]
+print(f"\n=== {n} run(s) ===")
+print(f"{'quantity':26s} {'mean of runs':>13s} {'+- se':>9s}   {'pooled':>11s} {'+- jackknife se':>15s}")
 with open(f"{a.out}/onsager_summary.csv", "w", newline="") as f:
-    w = csv.writer(f); w.writerow(["quantity", "mean", "se", "sd", "n"])
-    for k in show:
-        v = np.array([r[k] for _, r in results]); sd = v.std(ddof=1) if n > 1 else np.nan
-        se = sd / np.sqrt(n) if n > 1 else np.nan
-        w.writerow([k, v.mean(), se, sd, n])
-        print(f"{k:26s} {v.mean():12.4e}  +- {se:.2e}" + (f"  ({100 * se / abs(v.mean()):.0f}%)" if n > 1 and v.mean() else ""))
-print(f"\nL_ij = slope/(6 kB T V) in SI units, summed over ions (not per mole). Curves for R: {a.out}/curves_*.csv")
-print("Conductivity uses the scaled charges in --data; sigma_full_charge uses +-1 with the same dynamics.")
+    w = csv.writer(f); w.writerow(["quantity", "mean_of_runs", "se", "sd", "pooled", "pooled_jackknife_se", "n"])
+    for k in show + ["com_drift_max_A"]:
+        v = np.array([r[k] for r in rows]); sd = v.std(ddof=1) if n > 1 else np.nan; se = sd / np.sqrt(n)
+        p, pse = pooled.get(k, (np.nan, np.nan))
+        w.writerow([k, v.mean(), se, sd, p, pse, n])
+        print(f"{k:26s} {v.mean():13.4e} {se:9.2e}   {p:11.4e} {pse:15.2e}")
+if not a.no_plots: plot_summary(tags, rows, pooled)
+print(f"\nFit windows: collective {rows[0]['fit_ns']} ns, self-diffusion {rows[0]['self_fit_ns']} ns.")
+print("Quote the 'pooled' column for ionicity, t+ and rho+ (ratio of averaged slopes, not average of noisy ratios).")
+print("L_ij = slope/(6 kB T V) in SI units, summed over ions (not per mole).")
+print("sigma uses the charges in --data; sigma_full_charge uses +-1 with the same dynamics.")
+print(f"Outputs in {a.out}/: onsager_runs.csv, onsager_summary.csv, curves_*.csv" + ("" if a.no_plots else ", diag_*.png, summary.png"))
