@@ -1,0 +1,26 @@
+--- run: dump.lammpstrj  (data data.nvt_start.lmp)
+    24501 frames x 2 ps = 49.0 ns | q+ +0.700 q- -0.700 | sigma 2.79 mS/cm | ionicity 0.361 | t+ 0.186 | rho+ 0.504 | COM drift max 7.4e-06 A
+
+=== 1 run(s) ===
+quantity                    mean of runs     +- se        pooled +- jackknife se
+D_cation                      2.1613e-10       nan    2.1613e-10             nan
+D_anion                       2.3629e-10       nan    2.3629e-10             nan
+sigma_mS_cm                   2.7934e+00       nan    2.7934e+00             nan
+sigma_full_charge_mS_cm       5.7008e+00       nan    5.7008e+00             nan
+sigma_NE_mS_cm                7.7362e+00       nan    7.7362e+00             nan
+ionicity                      3.6108e-01       nan    3.6108e-01             nan
+t_plus_onsager                1.8575e-01       nan    1.8575e-01             nan
+rho_plus                      5.0424e-01       nan    5.0424e-01             nan
+t_plus_D                      4.7773e-01       nan    4.7773e-01             nan
+L_pp                          1.5743e+37       nan    1.5743e+37             nan
+L_mm                          2.9701e+37       nan    2.9701e+37             nan
+L_pm                          1.1617e+37       nan    1.1617e+37             nan
+L_pp_distinct                -1.3640e+37       nan   -1.3640e+37             nan
+L_mm_distinct                -2.4220e+36       nan   -2.4220e+36             nan
+com_drift_max_A               7.4455e-06       nan           nan             nan
+
+Fit windows: collective 1.0-5 ns, self-diffusion 1.0-5 ns.
+Quote the 'pooled' column for ionicity, t+ and rho+ (ratio of averaged slopes, not average of noisy ratios).
+L_ij = slope/(6 kB T V) in SI units, summed over ions (not per mole).
+sigma uses the charges in --data; sigma_full_charge uses +-1 with the same dynamics.
+Outputs in onsager/: onsager_runs.csv, onsager_summary.csv, curves_*.csv, diag_*.png, summary.png

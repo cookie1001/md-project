@@ -1,0 +1,4 @@
+label,species,tau_1overe_ps,tau_fit_ps
+run,ANION,235.0,430.09999999999997
+run,DMC,645.0,735.9000000000001
+run,EC,885.0,984.35

@@ -1,0 +1,43 @@
+Using 19801/20001 frames (stride 1) from step 500000 onward (60 cations, 60 anions)
+19801 frames, 5 blocks of 3960 frames = 19.800 ns each (1 trailing frames dropped)
+Block fit window: 1.000-7.920 ns (start lag 1 ns, end = 0.4 x block length)
+
+--- cation: 60 particles ---
+D per block (m2/s): 1.264e-10, 1.118e-10, 1.295e-10, 1.169e-10, 1.289e-10
+   D(cation): 1.2269e-10 m2/s  (exp 1.7600e-10 m2/s, -30.29%)
+              95% CI: +/- 9.80e-12 m2/s (8.0% of mean), block SD 7.90e-12
+D(cation) +YH: 1.4967e-10 m2/s  (exp 1.7600e-10 m2/s, -14.96%)
+              full run, same settings   : 1.2481e-10 m2/s
+              full run, block window    : 1.2531e-10 m2/s
+              log-log MSD slope in window: 0.96
+
+--- anion: 60 particles ---
+D per block (m2/s): 1.705e-10, 1.761e-10, 1.763e-10, 1.709e-10, 1.650e-10
+    D(anion): 1.7177e-10 m2/s  (exp 2.6300e-10 m2/s, -34.69%)
+              95% CI: +/- 5.84e-12 m2/s (3.4% of mean), block SD 4.70e-12
+D(anion) +YH: 1.9875e-10 m2/s  (exp 2.6300e-10 m2/s, -24.43%)
+              full run, same settings   : 1.7412e-10 m2/s
+              full run, block window    : 1.7771e-10 m2/s
+              log-log MSD slope in window: 0.96
+
+--- EC: 450 particles ---
+D per block (m2/s): 2.684e-10, 2.580e-10, 2.731e-10, 2.603e-10, 2.679e-10
+       D(EC): 2.6553e-10 m2/s  (exp 3.5700e-10 m2/s, -25.62%)
+              95% CI: +/- 7.73e-12 m2/s (2.9% of mean), block SD 6.23e-12
+   D(EC) +YH: 2.9251e-10 m2/s  (exp 3.5700e-10 m2/s, -18.07%)
+              full run, same settings   : 2.7499e-10 m2/s
+              full run, block window    : 2.6516e-10 m2/s
+              log-log MSD slope in window: 1.00
+
+--- DMC: 357 particles ---
+D per block (m2/s): 3.699e-10, 3.495e-10, 3.434e-10, 3.475e-10, 3.301e-10
+      D(DMC): 3.4810e-10 m2/s  (exp 4.4000e-10 m2/s, -20.89%)
+              95% CI: +/- 1.78e-11 m2/s (5.1% of mean), block SD 1.43e-11
+  D(DMC) +YH: 3.7508e-10 m2/s  (exp 4.4000e-10 m2/s, -14.75%)
+              full run, same settings   : 3.4352e-10 m2/s
+              full run, block window    : 3.4238e-10 m2/s
+              log-log MSD slope in window: 1.00
+
+Yeh-Hummer: T = 298.15 K, eta = 4.880 mPa s, L = 47.06 A, shift = +2.698e-11 m2/s (constant; CI unchanged)
+
+Plot saved to msd_block.png

@@ -1,0 +1,64 @@
+RDF bins for cutoffs: 100 over 0-10 A (0.100 A/bin)
+Cutoff trough search: 1.5-5 A (fallback 3.0 A = trough NOT found)
+Using 4901/10001 frames (stride 2) from step 500000 onward (60 cations, 60 anions)
+COM displacement over run (A): 2.1421378820413807e-06
+max |COM - COM0| (A): 5.2064062837572905e-06
+Li-O groups: 450 EC oxygens, 357 DMC oxygens
+Li-PF6 group: 360 anion coordinating atoms
+COM drift removal: off
+D fit window: 1.000-19.590 ns (start lag 1 ns, end = 0.4 x 49.000 ns run)
+1:   807 atoms
+2:   357 atoms
+3:  1614 atoms
+4:   714 atoms
+5:  3942 atoms
+6:   450 atoms
+7:   900 atoms
+8:    60 atoms
+9:   360 atoms
+10:    60 atoms
+
+=== Li+ first solvation shell (solvation_analysis) ===
+     DMC: cutoff 2.55 A (carbonyl O)
+CN(DMC)@2.55A: 1.1338e+00  (exp 1.1200e+00, +1.23%)
+      EC: cutoff 2.55 A (carbonyl O)
+CN(EC)@2.55A: 2.6942e+00  (exp 2.6600e+00, +1.28%)
+     PF6: cutoff 2.35 A (anion coordinating atoms)
+CN(PF6)@2.35A: 1.9983e-01
+   total: N = 4.028
+EC fraction in shell [specific atoms] = EC/(EC+DMC); cutoffs EC 2.55 A, DMC 2.55 A; bulk x_EC = 0.558, enrichment 1.26x
+ f_EC(shell): 7.0382e-01  (exp 7.0370e-01, +0.02%)
+              abs diff vs exp-derived: +0.000
+RDF/cutoff plots saved to msd_rdf_<solvent>.png
+Trough-finding diagnostics saved to msd_rdf_trough_<solvent>.png
+
+Coordinating atom types (whole-molecule shells; fraction of solvent atoms inside the cutoff):
+  DMC    type   2  0.999
+  EC     type   6  1.000
+  PF6    type   9  1.000
+
+=== Whole-molecule vs specific-atom Li+ coordination (solvation_analysis) ===
+          cutoff atom  cutoff mol   CN atom   CN mol
+     DMC         2.55        2.35     1.134    1.129
+      EC         2.55        2.35     2.694    2.683
+     PF6         2.35        2.35     0.200    0.200
+   total                              4.028    4.011
+EC fraction in shell [whole molecule] = EC/(EC+DMC); cutoffs EC 2.35 A, DMC 2.35 A; bulk x_EC = 0.558, enrichment 1.26x
+ f_EC(shell): 7.0388e-01  (exp 7.0370e-01, +0.03%)
+              abs diff vs exp-derived: +0.000
+Atom vs whole-molecule RDF comparison saved to msd_rdf_compare.png
+
+=== dump.prod.lammpstrj | salt=PF6 | drift removal=off ===
+     density: 1.2887e+00 g/cm3  (exp 1.2890e+00 g/cm3, -0.02%)
+   D(cation): 1.2846e-10 m2/s  (exp 1.7600e-10 m2/s, -27.01%)
+D(cation) +YH: 1.5544e-10 m2/s  (exp 1.7600e-10 m2/s, -11.68%)
+    D(anion): 1.7535e-10 m2/s  (exp 2.6300e-10 m2/s, -33.33%)
+D(anion) +YH: 2.0233e-10 m2/s  (exp 2.6300e-10 m2/s, -23.07%)
+       D(EC): 2.5557e-10 m2/s  (exp 3.5700e-10 m2/s, -28.41%)
+   D(EC) +YH: 2.8255e-10 m2/s  (exp 3.5700e-10 m2/s, -20.85%)
+      D(DMC): 3.2501e-10 m2/s  (exp 4.4000e-10 m2/s, -26.13%)
+  D(DMC) +YH: 3.5199e-10 m2/s  (exp 4.4000e-10 m2/s, -20.00%)
+
+Yeh-Hummer: T = 298.15 K, eta = 4.880 mPa s, L = 47.06 A (NVT box), shift = +2.698e-11 m2/s (same for every species)
+
+MSD plot saved to msd.png

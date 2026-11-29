@@ -1,0 +1,26 @@
+--- nonpolar-BO_pf6_finals_HPC_NVT-seed2_hpc-download: /home/michael/md-project/nonpolar-BO/pf6/finals/HPC/NVT-seed2/hpc-download/dump.prod.lammpstrj  (data /home/michael/md-project/nonpolar-BO/pf6/finals/HPC/NVT-seed2/hpc-download/data.nvt_start.lmp)
+    19801 frames x 5 ps = 99.0 ns | q+ +0.860 q- -0.860 | sigma 5.76 mS/cm | ionicity 0.714 | t+ 0.447 | rho+ 0.493 | COM drift max 9.2e-06 A
+
+=== 1 run(s) ===
+quantity                    mean of runs     +- se        pooled +- jackknife se
+D_cation                      1.2481e-10       nan    1.2481e-10             nan
+D_anion                       1.7911e-10       nan    1.7911e-10             nan
+sigma_mS_cm                   5.7627e+00       nan    5.7627e+00             nan
+sigma_full_charge_mS_cm       7.7917e+00       nan    7.7917e+00             nan
+sigma_NE_mS_cm                8.0681e+00       nan    8.0681e+00             nan
+ionicity                      7.1426e-01       nan    7.1426e-01             nan
+t_plus_onsager                4.4750e-01       nan    4.4750e-01             nan
+rho_plus                      4.9332e-01       nan    4.9332e-01             nan
+t_plus_D                      4.1067e-01       nan    4.1067e-01             nan
+L_pp                          1.5100e+37       nan    1.5100e+37             nan
+L_mm                          1.8287e+37       nan    1.8287e+37             nan
+L_pm                          1.5168e+36       nan    1.5168e+36             nan
+L_pp_distinct                -2.3522e+36       nan   -2.3522e+36             nan
+L_mm_distinct                -6.7573e+36       nan   -6.7573e+36             nan
+com_drift_max_A               9.2257e-06       nan           nan             nan
+
+Fit windows: collective 1.0-5 ns, self-diffusion 1.0-5 ns.
+Quote the 'pooled' column for ionicity, t+ and rho+ (ratio of averaged slopes, not average of noisy ratios).
+L_ij = slope/(6 kB T V) in SI units, summed over ions (not per mole).
+sigma uses the charges in --data; sigma_full_charge uses +-1 with the same dynamics.
+Outputs in ./: onsager_runs.csv, onsager_summary.csv, curves_*.csv, diag_*.png, summary.png

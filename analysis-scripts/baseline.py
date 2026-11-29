@@ -347,6 +347,11 @@ def main():
     solute_mol.run()
     coord_mol = solute_mol.coordination.coordination_numbers
 
+    ca = solute_mol.coordination.coordinating_atoms        # fraction of in-cutoff atoms by (solvent, atom type)
+    print("\nCoordinating atom types (whole-molecule shells; fraction of solvent atoms inside the cutoff):")
+    for (solv, atype), frac in ca["fraction"].items():
+        print(f"  {solv:6s} type {atype:>3s}  {frac:.3f}")
+
     print("\n=== Whole-molecule vs specific-atom Li+ coordination (solvation_analysis) ===")
     print(f"{'':>8s} {'cutoff atom':>12s} {'cutoff mol':>11s} {'CN atom':>9s} {'CN mol':>8s}")
     for name in coord:

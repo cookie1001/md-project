@@ -1,0 +1,60 @@
+RDF bins for cutoffs: 100 over 0-10 A (0.100 A/bin)
+Cutoff trough search: 1.5-5 A (fallback 3.0 A = trough NOT found)
+Using 29001/37001 frames (stride 1) from step 8000000 onward (20 cations, 20 anions)
+COM displacement over run (A): 4.214324753358491e-06
+max |COM - COM0| (A): 9.614036643422603e-06
+Li-O groups: 150 EC oxygens, 119 DMC oxygens
+Li-FSI group: 80 anion coordinating atoms
+COM drift removal: off
+D fit window: 1.000-11.599 ns (start lag 1 ns, end = 0.4 x 29.000 ns run)
+1:   269 atoms
+2:   269 atoms
+3:   538 atoms
+4:   238 atoms
+5:  1314 atoms
+6:   300 atoms
+7:    40 atoms
+8:    40 atoms
+9:    20 atoms
+10:    80 atoms
+11:    20 atoms
+
+=== Li+ first solvation shell (solvation_analysis) ===
+     DMC: cutoff 3.45 A (carbonyl O)
+CN(DMC)@3.45A: 1.2685e+00  (exp 1.0300e+00, +23.15%)
+      EC: cutoff 3.35 A (carbonyl O)
+CN(EC)@3.35A: 2.6490e+00  (exp 2.2600e+00, +17.21%)
+     FSI: cutoff 3.45 A (anion coordinating atoms)
+CN(FSI)@3.45A: 2.5587e-01
+   total: N = 4.173
+EC fraction in shell [specific atoms] = EC/(EC+DMC); cutoffs EC 3.35 A, DMC 3.45 A; bulk x_EC = 0.558, enrichment 1.21x
+ f_EC(shell): 6.7620e-01  (exp 6.8693e-01, -1.56%)
+              abs diff vs exp-derived: -0.011
+RDF/cutoff plots saved to msd_rdf_<solvent>.png
+Trough-finding diagnostics saved to msd_rdf_trough_<solvent>.png
+
+=== Whole-molecule vs specific-atom Li+ coordination (solvation_analysis) ===
+          cutoff atom  cutoff mol   CN atom   CN mol
+     DMC         3.45        2.65     1.268    1.572
+      EC         3.35        2.75     2.649    2.664
+     FSI         3.45        2.95     0.256    0.224
+   total                              4.173    4.461
+EC fraction in shell [whole molecule] = EC/(EC+DMC); cutoffs EC 2.75 A, DMC 2.65 A; bulk x_EC = 0.558, enrichment 1.13x
+ f_EC(shell): 6.2887e-01  (exp 6.8693e-01, -8.45%)
+              abs diff vs exp-derived: -0.058
+Atom vs whole-molecule RDF comparison saved to msd_rdf_compare.png
+
+=== dump.lammpstrj | salt=FSI | drift removal=off ===
+     density: 1.2686e+00 g/cm3  (exp 1.2730e+00 g/cm3, -0.34%)
+   D(cation): 2.4425e-10 m2/s  (exp 2.0300e-10 m2/s, +20.32%)
+D(cation) +YH: 2.9050e-10 m2/s  (exp 2.0300e-10 m2/s, +43.10%)
+    D(anion): 3.7181e-10 m2/s  (exp 2.9800e-10 m2/s, +24.77%)
+D(anion) +YH: 4.1805e-10 m2/s  (exp 2.9800e-10 m2/s, +40.29%)
+       D(EC): 4.0594e-10 m2/s  (exp 3.8400e-10 m2/s, +5.71%)
+   D(EC) +YH: 4.5218e-10 m2/s  (exp 3.8400e-10 m2/s, +17.76%)
+      D(DMC): 4.4201e-10 m2/s  (exp 4.5700e-10 m2/s, -3.28%)
+  D(DMC) +YH: 4.8825e-10 m2/s  (exp 4.5700e-10 m2/s, +6.84%)
+
+Yeh-Hummer: T = 298.15 K, eta = 4.050 mPa s, L = 33.09 A (NVT box), shift = +4.624e-11 m2/s (same for every species)
+
+MSD plot saved to msd.png

@@ -1,0 +1,35 @@
+Using 29001/37001 frames (stride 1) from step 8000000 onward (20 cations, 20 anions)
+
+=== cation (n=20) ===
+  D (ensemble, window 1.00-11.60 ns) = 5.4110e-11 m2/s
+  slope over fit window [1.00, 11.60] ns: mean=0.997, min=0.739, max=1.157
+  fraction of window within +/-0.10 of slope=1 (diffusive): 75%
+  -> window is NOT cleanly diffusive; consider shifting fit bounds later in the curve
+  per-particle D (cation): n=20, mean=5.4110e-11 m2/s, std=2.2474e-11, sem=5.0254e-12, CV=41.5%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+=== anion (n=20) ===
+  D (ensemble, window 1.00-11.60 ns) = 5.0675e-11 m2/s
+  slope over fit window [1.00, 11.60] ns: mean=0.959, min=0.693, max=1.147
+  fraction of window within +/-0.10 of slope=1 (diffusive): 76%
+  -> window is NOT cleanly diffusive; consider shifting fit bounds later in the curve
+  per-particle D (anion): n=20, mean=5.0675e-11 m2/s, std=2.1069e-11, sem=4.7112e-12, CV=41.6%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+Plot saved to msd_loglog.png
+
+=== EC (n=150) ===
+  D (ensemble, window 1.00-11.60 ns) = 2.4193e-10 m2/s
+  slope over fit window [1.00, 11.60] ns: mean=0.997, min=0.958, max=1.066
+  fraction of window within +/-0.10 of slope=1 (diffusive): 100%
+  per-particle D (EC): n=150, mean=2.4193e-10 m2/s, std=1.3747e-10, sem=1.1224e-11, CV=56.8%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+=== DMC (n=119) ===
+  D (ensemble, window 1.00-11.60 ns) = 3.1537e-10 m2/s
+  slope over fit window [1.00, 11.60] ns: mean=1.017, min=0.966, max=1.070
+  fraction of window within +/-0.10 of slope=1 (diffusive): 100%
+  per-particle D (DMC): n=119, mean=3.1537e-10 m2/s, std=1.9404e-10, sem=1.7787e-11, CV=61.5%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+Plot saved to msd_loglog_solvent.png

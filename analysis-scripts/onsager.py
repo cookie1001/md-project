@@ -4,6 +4,13 @@ onsager.py -- collective transport from NVT production dumps (one per replicate)
 Onsager transport coefficients, conductivity, ionicity, transference number, current fraction, self-diffusion,
 plus diagnostic plots and CSVs of every curve.
 
+
+MAJOR NOTE: this script has L_pm positive, whereas the original Onsager paper has it the other way around. 
+Here we define L_pm as the slope of <[X_i(t+tau)-X_i(t)] . [X_j(t+tau)-X_j(t)]>, 
+which is positive for oppositely charged ions. This is the same sign convention as in the LAMMPS compute msd/onsager command, 
+and it makes the conductivity formula sigma = e^2 (q_i q_j L_ij) work out with a positive contribution from cation-anion correlations.
+
+
 Everything is in the frame of the whole system's centre of mass (barycentric frame), which is the frame the Onsager
 formulas assume. The system COM is computed every frame from ALL atoms with their masses.
 
@@ -141,7 +148,10 @@ def run_one(dump, data):
     u = open_universe(dump, data)
     cat, an = u.select_atoms(a.cation_sel), u.select_atoms(a.anion_sel)
     if len(cat) == 0 or len(an) == 0: sys.exit("cation/anion selection matched nothing")
-    q_c = float(cat.charges[0]); q_a = float(sum(r.atoms.charges.sum() for r in an.residues) / len(an.residues))
+    # net ion charge = sum over each ion's molecule (for Drude models the Li core alone is not the ion's charge;
+    # for non-polar models Li is a one-atom molecule, so this equals the Li atom's charge)
+    q_c = float(sum(r.atoms.charges.sum() for r in cat.residues) / len(cat.residues))
+    q_a = float(sum(r.atoms.charges.sum() for r in an.residues) / len(an.residues))
     if abs(abs(q_c) - 1) < 1e-6:
         print("    WARNING: cation charge is exactly +1. If this model uses scaled charges, --data is the wrong file.")
     step0 = u.trajectory[0].data["step"]; dstep = u.trajectory[1].data["step"] - step0

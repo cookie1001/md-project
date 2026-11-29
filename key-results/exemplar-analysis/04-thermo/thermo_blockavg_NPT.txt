@@ -1,0 +1,37 @@
+
+=== /home/michael/md-project/nonpolar-BO/pf6/bo/r9_m3_s2/log.lammps | block [1] | 2501 rows | 20 sub-blocks ===
+
+--- Density ---
+        overall mean: 1.2885e+00
+         overall std: 8.7119e-03
+    1st quarter mean: 1.2877e+00
+   last quarter mean: 1.2876e+00
+  first->last quarter change: -0.006% of overall mean
+  linear trend over full window: +0.033% of overall mean (slope 8.9524e-05 +/- 3.6499e-04 per unit x)
+
+--- Volume ---
+        overall mean: 1.0426e+05
+         overall std: 7.7132e+02
+    1st quarter mean: 1.0434e+05
+   last quarter mean: 1.0433e+05
+  first->last quarter change: -0.008% of overall mean
+  linear trend over full window: -0.052% of overall mean (slope -1.1410e+01 +/- 3.1688e+01 per unit x)
+
+--- Temp ---
+        overall mean: 2.9821e+02
+         overall std: 2.7708e+00
+    1st quarter mean: 2.9816e+02
+   last quarter mean: 2.9823e+02
+  first->last quarter change: +0.024% of overall mean
+  linear trend over full window: +0.020% of overall mean (slope 1.2567e-02 +/- 3.2785e-02 per unit x)
+
+--- Press ---
+        overall mean: -1.5505e+01
+         overall std: 4.8246e+02
+    1st quarter mean: 5.0656e+00
+   last quarter mean: -3.5801e+01
+  first->last quarter change: +263.739% of overall mean
+  linear trend over full window: +167.649% of overall mean (slope -5.4678e+00 +/- 7.7288e+00 per unit x)
+  -> Press may not have plateaued over this window -- consider extending this phase
+
+Plot saved to thermo_blockavg_NPT.png

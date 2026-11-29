@@ -1,0 +1,33 @@
+Using 19801/20001 frames (stride 1) from step 500000 onward (60 cations, 60 anions)
+
+=== cation (n=60) ===
+  D (ensemble, window 1.00-39.59 ns) = 1.2481e-10 m2/s
+  slope over fit window [1.00, 39.59] ns: mean=0.975, min=0.876, max=1.054
+  fraction of window within +/-0.10 of slope=1 (diffusive): 97%
+  per-particle D (cation): n=60, mean=1.2481e-10 m2/s, std=6.9282e-11, sem=8.9442e-12, CV=55.5%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+=== anion (n=60) ===
+  D (ensemble, window 1.00-39.59 ns) = 1.7412e-10 m2/s
+  slope over fit window [1.00, 39.59] ns: mean=1.006, min=0.912, max=1.128
+  fraction of window within +/-0.10 of slope=1 (diffusive): 94%
+  per-particle D (anion): n=60, mean=1.7412e-10 m2/s, std=9.0187e-11, sem=1.1643e-11, CV=51.8%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+Plot saved to msd_loglog.png
+
+=== EC (n=450) ===
+  D (ensemble, window 1.00-39.59 ns) = 2.7499e-10 m2/s
+  slope over fit window [1.00, 39.59] ns: mean=1.021, min=0.976, max=1.056
+  fraction of window within +/-0.10 of slope=1 (diffusive): 100%
+  per-particle D (EC): n=450, mean=2.7499e-10 m2/s, std=1.5364e-10, sem=7.2428e-12, CV=55.9%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+=== DMC (n=357) ===
+  D (ensemble, window 1.00-39.59 ns) = 3.4352e-10 m2/s
+  slope over fit window [1.00, 39.59] ns: mean=1.010, min=0.980, max=1.068
+  fraction of window within +/-0.10 of slope=1 (diffusive): 100%
+  per-particle D (DMC): n=357, mean=3.4352e-10 m2/s, std=1.7900e-10, sem=9.4736e-12, CV=52.1%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+Plot saved to msd_loglog_solvent.png

@@ -1,0 +1,45 @@
+
+=== /home/michael/md-project/nonpolar-BO/pf6/finals/HPC/NVT-seed2/hpc-download/log.lammps | block [0] | 50001 rows | 20 sub-blocks ===
+
+--- Temp ---
+        overall mean: 2.9813e+02
+         overall std: 2.7370e+00
+    1st quarter mean: 2.9813e+02
+   last quarter mean: 2.9812e+02
+  first->last quarter change: -0.004% of overall mean
+  linear trend over full window: +0.002% of overall mean (slope 5.9082e-05 +/- 4.2499e-04 per unit x)
+
+--- Press ---
+        overall mean: -5.2469e+00
+         overall std: 4.4786e+02
+    1st quarter mean: -2.5070e+00
+   last quarter mean: -9.7913e+00
+  first->last quarter change: +138.824% of overall mean
+  linear trend over full window: +159.629% of overall mean (slope -8.8167e-02 +/- 9.1936e-02 per unit x)
+  -> Press may not have plateaued over this window -- consider extending this phase
+
+--- Density ---
+        overall mean: 1.2887e+00
+         overall std: 0.0000e+00
+    1st quarter mean: 1.2887e+00
+   last quarter mean: 1.2887e+00
+  first->last quarter change: +0.000% of overall mean
+  linear trend over full window: -0.000% of overall mean (slope -1.9067e-18 +/- 1.1187e-18 per unit x)
+
+--- TotEng ---
+        overall mean: -1.6969e+04
+         overall std: 9.4778e+01
+    1st quarter mean: -1.6980e+04
+   last quarter mean: -1.6974e+04
+  first->last quarter change: -0.035% of overall mean
+  linear trend over full window: -0.060% of overall mean (slope 1.0683e-01 +/- 9.0219e-02 per unit x)
+
+--- PotEng ---
+        overall mean: -2.4033e+04
+         overall std: 6.9041e+01
+    1st quarter mean: -2.4044e+04
+   last quarter mean: -2.4037e+04
+  first->last quarter change: -0.026% of overall mean
+  linear trend over full window: -0.042% of overall mean (slope 1.0543e-01 +/- 8.8711e-02 per unit x)
+
+Plot saved to thermo_blockavg_NVT.png

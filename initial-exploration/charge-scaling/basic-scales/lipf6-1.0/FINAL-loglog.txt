@@ -1,0 +1,36 @@
+Using 29001/37001 frames (stride 1) from step 8000000 onward (20 cations, 20 anions)
+
+=== cation (n=20) ===
+  D (ensemble, window 1.00-11.60 ns) = 3.7905e-11 m2/s
+  slope over fit window [1.00, 11.60] ns: mean=0.947, min=0.663, max=1.134
+  fraction of window within +/-0.10 of slope=1 (diffusive): 68%
+  -> window is NOT cleanly diffusive; consider shifting fit bounds later in the curve
+  per-particle D (cation): n=20, mean=3.7905e-11 m2/s, std=2.4307e-11, sem=5.4353e-12, CV=64.1%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+=== anion (n=20) ===
+  D (ensemble, window 1.00-11.60 ns) = 7.5570e-11 m2/s
+  slope over fit window [1.00, 11.60] ns: mean=1.052, min=0.841, max=1.174
+  fraction of window within +/-0.10 of slope=1 (diffusive): 63%
+  -> window is NOT cleanly diffusive; consider shifting fit bounds later in the curve
+  per-particle D (anion): n=20, mean=7.5570e-11 m2/s, std=7.5702e-11, sem=1.6927e-11, CV=100.2%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+Plot saved to msd_loglog.png
+
+=== EC (n=150) ===
+  D (ensemble, window 1.00-11.60 ns) = 1.6355e-10 m2/s
+  slope over fit window [1.00, 11.60] ns: mean=0.947, min=0.891, max=0.995
+  fraction of window within +/-0.10 of slope=1 (diffusive): 97%
+  per-particle D (EC): n=150, mean=1.6355e-10 m2/s, std=1.0080e-10, sem=8.2305e-12, CV=61.6%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+=== DMC (n=119) ===
+  D (ensemble, window 1.00-11.60 ns) = 2.3135e-10 m2/s
+  slope over fit window [1.00, 11.60] ns: mean=0.933, min=0.866, max=1.028
+  fraction of window within +/-0.10 of slope=1 (diffusive): 73%
+  -> window is NOT cleanly diffusive; consider shifting fit bounds later in the curve
+  per-particle D (DMC): n=119, mean=2.3135e-10 m2/s, std=1.4220e-10, sem=1.3036e-11, CV=61.5%
+  -> compare this within-run, across-ion CV to your across-seed CV: similar magnitude implicates ion count, not the seed itself
+
+Plot saved to msd_loglog_solvent.png

@@ -1,0 +1,10 @@
+Using 29001/37001 frames (stride 1) from step 8000000 onward (20 cations, 20 anions)
+
+=== dump.lammpstrj | bootstrap over particles (B=5000) + window grid | window 1 ns - 0.4 x curve ===
+            N    D / m2/s    stat sd    (%)    syst sd    (%)   total sd    (%)   ci95 (stat)
+  cation   20  4.0717e-11   2.62e-12    6.4   4.74e-12   11.6   5.41e-12   13.3   [3.576e-11, 4.592e-11]
+   anion   20  3.9725e-11   2.72e-12    6.8   5.14e-12   12.9   5.81e-12   14.6   [3.448e-11, 4.518e-11]
+      EC  150  2.8287e-10   1.19e-11    4.2   2.67e-12    0.9   1.22e-11    4.3   [2.593e-10, 3.067e-10]
+     DMC  119  3.1975e-10   1.66e-11    5.2   2.25e-12    0.7   1.67e-11    5.2   [2.884e-10, 3.531e-10]
+fit window 1.000-11.599 ns; systematic grid: 9 windows (start 0.5, 1, 1.5 ns x end 0.3, 0.4, 0.5)
+Bootstrap histograms saved to boot.png

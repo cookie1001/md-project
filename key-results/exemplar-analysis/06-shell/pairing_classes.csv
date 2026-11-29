@@ -1,0 +1,4 @@
+label,class,fraction
+run,no anion (SSIP),0.8044878845448787
+run,one anion (CIP),0.18935273139352732
+run,2+ anions (AGG),0.006159384061593841

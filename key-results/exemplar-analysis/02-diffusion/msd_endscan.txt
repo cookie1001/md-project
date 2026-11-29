@@ -1,0 +1,35 @@
+Using 19801/20001 frames (stride 1) from step 500000 onward (60 cations, 60 anions)
+
+=== /home/michael/md-project/nonpolar-BO/pf6/finals/HPC/NVT-seed2/hpc-download/dump.prod.lammpstrj | salt=PF6 | MSD length 99.00 ns | fit start lag 1 ns ===
+end_frac   end/ns  win/ns   D(cation) m2/s     err%    D(anion) m2/s     err%
+   0.200    19.80   18.80       1.2976e-10   -26.27       1.7275e-10   -34.31
+   0.300    29.70   28.70       1.2721e-10   -27.72       1.7108e-10   -34.95
+   0.400    39.60   38.60       1.2481e-10   -29.08       1.7412e-10   -33.80
+   0.500    49.50   48.50       1.2235e-10   -30.49       1.7634e-10   -32.95
+   0.600    59.40   58.40       1.1971e-10   -31.98       1.7423e-10   -33.75
+   0.700    69.30   68.30       1.1864e-10   -32.59       1.7130e-10   -34.87
+   0.800    79.20   78.20       1.1638e-10   -33.88       1.6805e-10   -36.10
+
+Spread across the scanned windows (max-min relative to mean; small = stable):
+   D(cation): mean 1.2269e-10 m2/s, range 10.9%
+    D(anion): mean 1.7255e-10 m2/s, range 4.8%
+  ref cation: 1.7600e-10 m2/s
+   ref anion: 2.6300e-10 m2/s
+Plot saved to msd_endscan.png
+
+=== solvents (EC/DMC) | same windows ===
+end_frac   end/ns  win/ns       D(EC) m2/s     err%      D(DMC) m2/s     err%
+   0.200    19.80   18.80       2.6778e-10   -24.99       3.4054e-10   -22.60
+   0.300    29.70   28.70       2.7120e-10   -24.03       3.4051e-10   -22.61
+   0.400    39.60   38.60       2.7499e-10   -22.97       3.4352e-10   -21.93
+   0.500    49.50   48.50       2.7663e-10   -22.51       3.4921e-10   -20.63
+   0.600    59.40   58.40       2.7723e-10   -22.35       3.5362e-10   -19.63
+   0.700    69.30   68.30       2.7710e-10   -22.38       3.5466e-10   -19.39
+   0.800    79.20   78.20       2.7822e-10   -22.07       3.5283e-10   -19.81
+
+Spread across the scanned windows (max-min relative to mean; small = stable):
+       D(EC): mean 2.7474e-10 m2/s, range 3.8%
+      D(DMC): mean 3.4784e-10 m2/s, range 4.1%
+      ref EC: 3.5700e-10 m2/s
+     ref DMC: 4.4000e-10 m2/s
+Plot saved to msd_endscan_solvent.png

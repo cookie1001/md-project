@@ -10,7 +10,7 @@ venv/
 *.dump
 *.lammpstrj
 *.restart
-restart.*
+restart*
 *packing*/
 old_initial_tests/
 log.lammps
@@ -19,8 +19,10 @@ log.lammps
 *download*
 *output*
 
-# Plain text notes (not source code)
+# Plain text notes (not source code) -- except analysis outputs
 *.txt
+!FINAL-*.txt
+!key-results/exemplar-analysis/**/*.txt
 
 # External tool binaries/libs if vendored locally
 lib/

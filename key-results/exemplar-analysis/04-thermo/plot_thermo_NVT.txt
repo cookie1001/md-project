@@ -1,0 +1,16 @@
+
+=== /home/michael/md-project/nonpolar-BO/pf6/finals/HPC/NVT-seed2/hpc-download/log.lammps | block -1 (50001 rows) | salt=PF6 ===
+      Step: 25000000.0000 +/- 14434045.4020
+       CPU:   50638.9021 +/- 29055.8254
+    TotEng:  -16969.0179 +/-   94.7771
+    KinEng:    7064.0811 +/-   64.8518
+    PotEng:  -24033.0990 +/-   69.0406
+    E_vdwl:   -6064.2722 +/-   37.4654
+    E_coul:   37327.5794 +/-   35.0979
+    E_long:  -62565.2409 +/-    5.2312
+      Temp:     298.1322 +/-    2.7370   (target 298.15 K, -0.01%)
+     Press:      -5.2469 +/-  447.8562   (target 1.000 atm, delta=-6.247)
+    Volume:  104243.2400 +/-    0.0000
+   Density:       1.2887 +/-    0.0000   (exp 1.2890 g/cm3, -0.02%)
+
+Plots saved to thermo_plots_NVT/

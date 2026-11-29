@@ -1,0 +1,16 @@
+/home/michael/md-project/nonpolar-BO/pf6/bo/r9_m3_s2/log.lammps: block 1, 2501 thermo rows, 5.000 ns, sampled every 2.00 ps
+last-frame (snapshot) volume = 104188.580 A^3, density = 1.28937 g/cm3
+
+window/ns      n   <density>   +/- SEM     <volume>            lscale  vs longest
+     1.00    501     1.28779   0.00055   104318.165 1.000414414394579     -0.083%
+     2.00   1001     1.28842   0.00056   104267.026 1.000250911645650     -0.034%
+     3.00   1501     1.28853   0.00047   104258.094 1.000222348712637     -0.026%
+     4.00   2001     1.28886   0.00047   104231.411 1.000137013181002     +0.000%
+('vs longest' = deviation from the longest window, 4 ns)
+
+    rho 1 ns: 1.2878e+00 g/cm3  (exp 1.2890e+00 g/cm3, -0.09%)
+    rho 2 ns: 1.2884e+00 g/cm3  (exp 1.2890e+00 g/cm3, -0.05%)
+    rho 3 ns: 1.2885e+00 g/cm3  (exp 1.2890e+00 g/cm3, -0.04%)
+    rho 4 ns: 1.2889e+00 g/cm3  (exp 1.2890e+00 g/cm3, -0.01%)
+
+Plot saved to density_window_NPT.png
