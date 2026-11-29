@@ -1,11 +1,11 @@
 {
- "kernel": "1.05**2 * Matern(length_scale=[0.642, 0.057, 0.126, 0.867, 0.645], nu=2.5) + WhiteKernel(noise_level=0.00676)",
+ "kernel": "1.07**2 * Matern(length_scale=[0.643, 0.077, 0.113, 1.18, 0.781], nu=2.5) + WhiteKernel(noise_level=0.0169)",
  "length_scales_unit": {
-  "q_scale": 0.6423579685509103,
-  "sigma_li_oec": 0.057018177543712155,
-  "sigma_li_odmc": 0.1262273764405324,
-  "sigma_li_fp": 0.8667908330965165,
-  "sigma_an_solv_scale": 0.6452832941379121
+  "q_scale": 0.6433277836108346,
+  "sigma_li_oec": 0.07699902325220005,
+  "sigma_li_odmc": 0.11279427401090168,
+  "sigma_li_fp": 1.1765633779194014,
+  "sigma_an_solv_scale": 0.7809535814740778
  },
  "at_label": "r9_m3",
  "at_point": {
@@ -16,6 +16,6 @@
   "sigma_an_solv_scale": 0.952
  },
  "at_theta": 0.032545880178699416,
- "n_evals": 68,
+ "n_evals": 69,
  "objective_note": "theta recomputed from raw observables with the current config"
 }

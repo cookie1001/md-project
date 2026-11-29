@@ -1,0 +1,22 @@
+frames 8000-37001 (stride 1) -> 29001 frames x 1 ps
+WARNING: overflow encountered in exp
+=== lipf6-0.689 ===
+cutoffs (A): EC 3.29  DMC 3.54  ANION 3.06
+CN: EC 2.986  DMC 1.488  ANION 0.172
+
+most common shells (EC, DMC, anion): fraction
+  (3, 2, 0)  0.177
+  (4, 1, 0)  0.142
+  (3, 1, 0)  0.126
+  (2, 2, 0)  0.072
+  (2, 3, 0)  0.056
+  (4, 0, 0)  0.048
+  (4, 2, 0)  0.044
+  (2, 2, 1)  0.033
+
+pairing classes: no anion (SSIP) 0.837  one anion (CIP) 0.154  2+ anions (AGG) 0.009
+
+residence time (1/e), ps: ANION 110  DMC 249  EC 316
+residence time (exp fit), ps: ANION 152  DMC 297  EC 378
+
+wrote shell/composition.csv, pairing_classes.csv, residence.csv, autocorr.csv

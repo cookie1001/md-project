@@ -1,0 +1,24 @@
+frames 8000-37001 (stride 1) -> 29001 frames x 1 ps
+WARNING: overflow encountered in exp
+WARNING: the autocovariance for ANION does not converge to zero so a residence time cannot be calculated. A longer simulation is required to get a valid estimate of the residence time.
+=== lipf6-1.0 ===
+cutoffs (A): EC 3.21  DMC 3.49  ANION 2.79
+CN: EC 3.187  DMC 1.462  ANION 1.072
+
+most common shells (EC, DMC, anion): fraction
+  (3, 2, 1)  0.167
+  (4, 1, 1)  0.128
+  (5, 1, 0)  0.126
+  (4, 2, 0)  0.114
+  (1, 1, 3)  0.055
+  (2, 3, 1)  0.044
+  (2, 2, 2)  0.042
+  (3, 1, 1)  0.041
+
+pairing classes: no anion (SSIP) 0.300  one anion (CIP) 0.446  2+ anions (AGG) 0.254
+
+residence time (1/e), ps: ANION 28958  DMC 3679  EC 4356
+residence time (exp fit), ps: ANION 11470  DMC 3606  EC 4654
+WARNING: ANION autocorrelation never drops below 0.1 -- lengthen --window-ns
+
+wrote shell/composition.csv, pairing_classes.csv, residence.csv, autocorr.csv

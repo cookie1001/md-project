@@ -1,0 +1,25 @@
+frames 8000-37001 (stride 1) -> 29001 frames x 1 ps
+WARNING: The fit for ANION failed so its values inresidence_time_fits and fit_parameters will beset to np.nan.
+WARNING: overflow encountered in exp
+WARNING: the autocovariance for ANION does not converge to zero so a residence time cannot be calculated. A longer simulation is required to get a valid estimate of the residence time.
+=== liotf-0.9 ===
+cutoffs (A): EC 3.26  DMC 3.56  ANION 2.84
+CN: EC 1.486  DMC 1.017  ANION 2.424
+
+most common shells (EC, DMC, anion): fraction
+  (1, 1, 3)  0.125
+  (0, 0, 4)  0.103
+  (2, 1, 2)  0.094
+  (1, 2, 2)  0.068
+  (1, 0, 3)  0.045
+  (0, 1, 3)  0.045
+  (2, 0, 3)  0.044
+  (3, 2, 1)  0.043
+
+pairing classes: no anion (SSIP) 0.006  one anion (CIP) 0.196  2+ anions (AGG) 0.798
+
+residence time (1/e), ps: ANION nan  DMC 885  EC 855
+residence time (exp fit), ps: ANION nan  DMC 1004  EC 956
+WARNING: ANION autocorrelation never drops below 0.1 -- lengthen --window-ns
+
+wrote shell/composition.csv, pairing_classes.csv, residence.csv, autocorr.csv
