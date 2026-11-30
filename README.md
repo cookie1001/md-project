@@ -63,3 +63,7 @@ Install these separately and ensure they're on your PATH, or set explicit paths.
 ```
 cmake -C ../cmake/presets/most.cmake -D BUILD_MPI=yes -D BUILD_OMP=yes -D PKG_OPENMP=yes -D PKG_OPT=yes ../cmake
 ```
+
+## AI Use
+
+AI tools were used to clean the repository. In particular, to clean the analysis scripts and give details on their functionality. AI was also used to translate text-file data output into the excel results sheets.
