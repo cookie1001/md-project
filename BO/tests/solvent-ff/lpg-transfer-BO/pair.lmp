@@ -1,0 +1,13 @@
+pair_coeff    1    1     0.210000     2.960000  # OCD OCD
+pair_coeff    2    2     0.070000     3.550000  # COD COD
+pair_coeff    3    3     0.140000     2.900000  # OSD OSD
+pair_coeff    4    4     0.065999     3.500000  # C4D C4D
+pair_coeff    5    5     0.030000     2.500000  # HCD HCD
+pair_coeff    6    6     0.210000     2.960000  # OCC OCC
+pair_coeff    7    7     0.070000     3.550000  # COC COC
+pair_coeff    8    8     0.140000     2.900000  # OSC OSC
+pair_coeff    9    9     0.065999     3.500000  # C2C C2C
+pair_coeff   10   10     0.030000     2.500000  # HCC HCC
+pair_coeff   11   11     0.200000     3.740000  # P P
+pair_coeff   12   12     0.060994     3.120000  # FP FP
+pair_coeff   13   13     0.018279     2.126000  # Li Li

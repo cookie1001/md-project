@@ -1,0 +1,6 @@
+pair_coeff    1    1     0.105000     3.750000  # COC COC
+pair_coeff    2    2     0.210000     2.960000  # OCC OCC
+pair_coeff    3    3     0.170000     3.000000  # OSC OSC
+pair_coeff    4    4     0.065999     3.500000  # C2C C2C
+pair_coeff    5    5     0.015000     2.420000  # HCC HCC
+pair_coeff    6    6     0.065999     3.500000  # C4C C4C

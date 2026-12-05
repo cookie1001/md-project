@@ -1,0 +1,28 @@
+# fsi.ff - bis(fluorosulfonyl)imide (FSI-) anion, extracted from il.ff (CL&P)
+# units: kJ/mol, A, deg
+
+ATOMS
+#     typ   m/u     q/e    pot   pars
+SBT   SB   32.066   1.02   lj    3.55   1.04600
+NBT   NB   14.000  -0.66   lj    3.25   0.71128
+OBT   OB   15.999  -0.53   lj    3.15   0.83736
+FSI   FB   18.998  -0.13   lj    3.118  0.25540
+
+BONDS
+# i j    pot    re/A    kr/kJmol-1
+NB  SB   harm   1.570   3137.0
+SB  OB   harm   1.437   5331.0
+FB  SB   harm   1.575   1879.0
+
+ANGLES
+# i j   k    pot    th/deg  ka/kjmol-1
+NB  SB  OB   harm   113.6   789.0
+FB  SB  OB   harm   104.1  1077.0
+FB  SB  NB   harm   103.0   902.0
+OB  SB  OB   harm   118.5   969.0
+SB  NB  SB   harm   125.6   671.0
+
+DIHEDRALS
+# i j   k   l    pot     v1        v2        v3        v4
+OB  SB  NB  SB   opls    0.0000    0.0000   -0.0150    0.0000
+FB  SB  NB  SB   opls   11.4450  -15.1860   -3.2120    0.0000

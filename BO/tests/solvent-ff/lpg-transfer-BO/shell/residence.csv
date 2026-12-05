@@ -1,0 +1,4 @@
+label,species,tau_1overe_ps,tau_fit_ps
+lpg_transfer_xstar,ANION,740.0,837.3
+lpg_transfer_xstar,DMC,nan,nan
+lpg_transfer_xstar,EC,488.0,514.58

@@ -1,0 +1,7 @@
+{
+ "salt": "pf6",
+ "q_scale": 0.70,
+ "lj_overrides": null,
+ "solvent_ff": "LigParGen",
+ "note": "geometric mixing for all pairs"
+}

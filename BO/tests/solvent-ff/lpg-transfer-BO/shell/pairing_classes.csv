@@ -1,0 +1,4 @@
+label,class,fraction
+lpg_transfer_xstar,no anion (SSIP),0.82183908045977
+lpg_transfer_xstar,one anion (CIP),0.17441279360319842
+lpg_transfer_xstar,2+ anions (AGG),0.0037481259370314847

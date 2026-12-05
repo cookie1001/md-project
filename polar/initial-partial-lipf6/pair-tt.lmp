@@ -1,5 +1,0 @@
-# Tang-Toennies charge-dipole damping
-pair_coeff   11   13 coul/tt 4.5 1.0
-pair_coeff   12   13 coul/tt 4.5 1.0
-pair_coeff   13   13 coul/tt 4.5 1.0
-pair_coeff   13  14* coul/tt 4.5 1.0

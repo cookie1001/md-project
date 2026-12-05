@@ -1,0 +1,5 @@
+pair_coeff    1    1     0.105000     3.750000  # COD COD
+pair_coeff    2    2     0.210000     2.960000  # OCD OCD
+pair_coeff    3    3     0.170000     3.000000  # OSD OSD
+pair_coeff    4    4     0.065999     3.500000  # C4D C4D
+pair_coeff    5    5     0.030000     2.500000  # HCD HCD

@@ -1,0 +1,43 @@
+{
+ "label": "salt-per-atom",
+ "machine": "PGR9X3D50T",
+ "seed": null,
+ "salt": "pf6",
+ "when": "2026-12-06T03:09:07",
+ "dump": "dump.lammpstrj",
+ "start_step": 500000,
+ "stride": 1,
+ "n_frames": 2001,
+ "rdf_nbins": 100,
+ "cutoff_max": 4.0,
+ "params": null,
+ "observables": {
+  "density": 1.2861548417646198,
+  "density_drift_pct": -0.04277651882536575,
+  "cn_ec": 2.467099783441612,
+  "cn_dmc": 0.9362235548892219,
+  "cn_anion": 0.6139430284857572,
+  "f_ec": 0.7249090192680916
+ },
+ "cutoffs": {
+  "EC": 2.55,
+  "DMC": 2.55,
+  "ANION": 2.25
+ },
+ "cutoff_fallback": {
+  "EC": false,
+  "DMC": false,
+  "ANION": false
+ },
+ "warnings": [],
+ "theta_terms": {
+  "f_ec": 0.7249090192680916,
+  "t_density": 0.19487988137017373,
+  "t_fec": 0.4485811745072532,
+  "t_cn_ec": 0.03721049354827297,
+  "t_cn_dmc": 0.07896750345497806,
+  "t_cn_anion": 1.4165981808945625,
+  "theta": 2.1762372337752405
+ },
+ "objective_hash": "e41a687a3b"
+}

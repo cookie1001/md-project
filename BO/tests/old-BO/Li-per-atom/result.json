@@ -1,0 +1,43 @@
+{
+ "label": "Li-per-atom",
+ "machine": "PGR9X3D50T",
+ "seed": null,
+ "salt": "pf6",
+ "when": "2026-12-06T03:07:14",
+ "dump": "dump.lammpstrj",
+ "start_step": 500000,
+ "stride": 1,
+ "n_frames": 2001,
+ "rdf_nbins": 100,
+ "cutoff_max": 4.0,
+ "params": null,
+ "observables": {
+  "density": 1.28819584972666,
+  "density_drift_pct": 0.01613919508144251,
+  "cn_ec": 2.7943444944194575,
+  "cn_dmc": 1.0229551890721302,
+  "cn_anion": 0.20695485590538065,
+  "f_ec": 0.7320212522228647
+ },
+ "cutoffs": {
+  "EC": 2.55,
+  "DMC": 2.55,
+  "ANION": 2.3500000000000005
+ },
+ "cutoff_fallback": {
+  "EC": false,
+  "DMC": false,
+  "ANION": false
+ },
+ "warnings": [],
+ "theta_terms": {
+  "f_ec": 0.7320212522228647,
+  "t_density": 0.015567848064823262,
+  "t_fec": 0.7998798820641462,
+  "t_cn_ec": 0.01804844318081962,
+  "t_cn_dmc": 0.009417695328026013,
+  "t_cn_anion": 0.003974690193911319,
+  "theta": 0.8468885588317264
+ },
+ "objective_hash": "e41a687a3b"
+}

@@ -1,0 +1,42 @@
+# dmc_soetens.ff -- dimethyl carbonate, non-bonded terms from Soetens, Millot & Maigret,
+# J. Phys. Chem. A 102 (1998) 1055, Table 1 (charges + LJ, converted kcal -> kJ x 4.184).
+# C4D charge -0.1561 -> -0.1560 so the molecule is exactly neutral (published values sum to -0.0002).
+# Bonded terms copied unchanged from established/dmc.ff (fftool oplsaa.ff carbonate block).
+# Atom types renamed (*D) so EC and DMC carry their own charges in mixtures.
+# units: kJ/mol, A, deg
+# bond and angle force constants are in the form k/2 (x - x0)^2
+# use cons for constrained bonds and angles
+# improper dihedrals are relative to the third atom in the list
+
+ATOMS
+# type  m/u        q/e      pot   pars
+OCD   O_2  15.999  -0.6774  lj    2.96   0.87864
+COD   C_2  12.011   1.0864  lj    3.75   0.43932
+OSD   OS   15.999  -0.4478  lj    3.00   0.71128
+C4D   CT   12.011  -0.1560  lj    3.50   0.27614
+HCD   HC    1.008   0.1331  lj    2.50   0.12552
+
+BONDS
+# i    j    pot   re/A    kr/kJmol-1
+C_2  O_2  harm  1.229  4769.8
+C_2  OS   harm  1.370  1790.8
+CT   OS   harm  1.410  2677.8
+CT   HC   cons  1.090  2845.12
+
+ANGLES
+# i    j    k    pot   th/deg  ka/kjmol-1
+O_2  C_2  OS   harm  125.6   694.5
+OS   C_2  OS   harm  108.8   694.5
+CT   OS   C_2  harm  116.9   694.5
+HC   CT   OS   harm  109.5   292.9
+HC   CT   HC   harm  107.8   276.144
+
+DIHEDRALS
+# i    j    k    l    pot    v1      v2       v3      v4
+CT   OS   C_2  O_2  opls   0.0000  20.9200  0.0000  0.0000
+CT   OS   C_2  OS   opls   0.0000  20.9200  0.0000  0.0000
+HC   CT   OS   C_2  opls   0.0000   0.0000  0.8284  0.0000
+
+IMPROPER
+# improper C carbonyl
+OS   OS   C_2  O_2  opls   0.0000  87.8640  0.0000  0.0000

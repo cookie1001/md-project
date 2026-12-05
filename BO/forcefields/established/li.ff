@@ -1,0 +1,8 @@
+# li.ff - lithium cation, extracted from il.ff (CL&P), Aqvist parameters
+# units: kJ/mol, A, deg
+# single-atom ion: no bonded terms
+# for consistency this is taken crom CL&P despite there being other Li parametrisations suiting electrolytes. This isn't a major concern since these parameters are in the optimisation loops.
+
+ATOMS
+#     typ   m/u     q/e    pot   pars
+Li    Li    6.941  +1.00   lj    2.126  0.07648
