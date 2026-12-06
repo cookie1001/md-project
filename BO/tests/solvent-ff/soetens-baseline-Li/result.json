@@ -1,0 +1,43 @@
+{
+ "label": "soetens-baseline-Li",
+ "machine": "PGR9X3D50T",
+ "seed": null,
+ "salt": "pf6",
+ "when": "2026-12-07T02:55:28",
+ "dump": "dump.lammpstrj",
+ "start_step": 500000,
+ "stride": 1,
+ "n_frames": 305,
+ "rdf_nbins": 100,
+ "cutoff_max": 4.0,
+ "params": null,
+ "observables": {
+  "density": 1.2634151339043012,
+  "density_drift_pct": 0.01980154867775802,
+  "cn_ec": 2.137978142076503,
+  "cn_dmc": 2.220765027322404,
+  "cn_anion": 0.03912568306010929,
+  "f_ec": 0.4905033536012036
+ },
+ "cutoffs": {
+  "EC": 3.45,
+  "DMC": 3.45,
+  "ANION": 2.8500000000000005
+ },
+ "cutoff_fallback": {
+  "EC": false,
+  "DMC": false,
+  "ANION": false
+ },
+ "warnings": [],
+ "theta_terms": {
+  "f_ec": 0.4905033536012036,
+  "t_density": 15.758702372942295,
+  "t_fec": 45.32737910370347,
+  "t_cn_ec": 0.2725068201498999,
+  "t_cn_dmc": 4.224974908510584,
+  "t_cn_anion": 1.2826143659111944,
+  "theta": 66.86617757121745
+ },
+ "objective_hash": "e41a687a3b"
+}

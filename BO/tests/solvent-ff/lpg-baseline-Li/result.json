@@ -1,0 +1,43 @@
+{
+ "label": "lpg-baseline-Li",
+ "machine": "PGR9X3D50T",
+ "seed": null,
+ "salt": "pf6",
+ "when": "2026-12-07T02:54:26",
+ "dump": "dump.lammpstrj",
+ "start_step": 500000,
+ "stride": 1,
+ "n_frames": 2001,
+ "rdf_nbins": 100,
+ "cutoff_max": 4.0,
+ "params": null,
+ "observables": {
+  "density": 1.2602859411500666,
+  "density_drift_pct": -0.011314867393336786,
+  "cn_ec": 0.9239796768282525,
+  "cn_dmc": 3.3358404131267703,
+  "cn_anion": 0.12163918040979511,
+  "f_ec": 0.2169057982066112
+ },
+ "cutoffs": {
+  "EC": 3.75,
+  "DMC": 3.45,
+  "ANION": 3.1500000000000004
+ },
+ "cutoff_fallback": {
+  "EC": false,
+  "DMC": false,
+  "ANION": false
+ },
+ "warnings": [],
+ "theta_terms": {
+  "f_ec": 0.2169057982066112,
+  "t_density": 19.84921468070356,
+  "t_fec": 236.31465971529718,
+  "t_cn_ec": 15.878430294450137,
+  "t_cn_dmc": 34.64299159443207,
+  "t_cn_anion": 0.1024445415722922,
+  "theta": 306.78774082645526
+ },
+ "objective_hash": "e41a687a3b"
+}
