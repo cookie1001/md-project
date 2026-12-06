@@ -11,3 +11,16 @@ Check: 0-step run on the same configuration, E_vdwl 762.5 (old) -> -312.0 kcal/m
 "Generated 0 of 276 mixed pair_coeff terms".
 
 Run: lmp -in npt-only.lmp   (compare density with initial-lipf6: 1.205 g/cm3, exp 1.289)
+
+STOPPED EARLY (killed by hand, 7 Dec 2026) at ~0.235 ns of the planned 3 ns NPT: the density had plateaued and the
+model is not being pursued (see BO/PLAN.md, "Open issue: solvent parameters in the polarisable models").
+No data.eq.lmp / data.nvt_start.lmp were written; the log stops at 0.228 ns (buffered), the dump at 0.235 ns (last
+frame complete).
+
+Quick analysis (0.10-0.235 ns, indicative only: Li+ shells exchange on ns timescales):
+- Density 1.238 +/- 0.002 g/cm3 (-3.9% vs 1.289); original full model 1.206 (-6.5%) over the same window, and its
+  3 ns value (1.205) shows this short window is representative for density.
+- quick-run.txt (baseline.py from step 100000): CN EC 2.93, DMC 1.31, PF6 0.65, total 4.90, f_EC 0.691
+  (original full model: CN EC 3.64, DMC 1.12, PF6 0.38, f_EC 0.765).
+Conclusion: sigma x0.985 recovers ~2.6% of density and changes the shell, but the model stays ~4% too dilute; the
+proper fix is the OPLS&Pol solvent (RESP charges), not further ad-hoc corrections.

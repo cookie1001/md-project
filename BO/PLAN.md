@@ -42,4 +42,30 @@ for it; OTf has no solvent-D reference and its viscosity is an estimate (dynamic
 - Partial Drude models had **no eps scaling** (fragment file lacked solvents). LiPF6 rerun with sqrt(K) on PF6-solvent
   set up: `polar/NPT-runs/partial-lipf6-sqrtK` (3 ns NPT) -> `polar/NVT-runs/lipf6-sqrtK` (30 ns NVT).
 - Full Drude LiPF6 with sigma x0.985 (CL&Pol density fix) set up: `polar/NPT-runs/full-lipf6-sigma0.985` (3 ns NPT).
-  Run a production only if density comes back within ~2%.
+  Run a production only if density comes back within ~2%. Result: stopped early at 0.235 ns (plateaued); density
+  1.238 +/- 0.002 (-3.9%, vs -6.5% unscaled); quick CN EC/DMC/PF6 2.93/1.31/0.65, f_EC 0.69 (indicative). The fix works
+  but is not enough, so no production on this model.
+
+### Open issue (deal with later): solvent parameters in the polarisable models
+- **Why fftool/OPLS solvent charges are not used with Drudes in principle:** fixed-charge OPLS partial charges are an
+  effective set that already absorbs some polarisation implicitly. Adding Drudes on top double-counts polarisation (in
+  the electrostatics, beyond what K_LJ removes from the LJ). Drude models need charges derived for that purpose: OPLS&Pol
+  uses RESP charges (SI Table 7: EC carbonyl O -0.6461, DMC -0.6592) with OPLS-AA LJ, and validates neat densities
+  (SI Table 12: EC 1.316, DMC 1.067 g/cm3).
+- **Mismatch in what was built:** OPLS&Pol pieces (polarisabilities SI Table 9, r_COM SI Table 10, fragment dipoles in
+  fragment.ff: EC 6.04 D, DMC 1.08 D = RESP values) were combined with fftool charges (EC 5.34 D, DMC 0.16 D). So K_LJ was
+  computed for RESP-charged molecules but applied to fftool-charged ones.
+- **Effect per model:**
+  - Non-polarisable models (x*, all BO and screening): unaffected (no OPLS&Pol parameters).
+  - Original partial Drude PF6/FSI/OTf: unaffected by this mismatch (no K scaling was applied at all; their issue is the
+    missing epsilon scaling).
+  - Partial sqrt(K) LiPF6: K for PF6-solvent is dominated by the PF6 charge term; consistent fftool dipoles would change
+    sqrt(K) 0.614 -> 0.630 (EC, +2.6% in eps) and 0.699 -> 0.702 (DMC, +0.4%). Minimal, but arguably the partial model
+    should also use the OPLS&Pol solvent for full consistency.
+  - Full Drude: affected most. Solvent-solvent K: EC-EC 0.46 (0.52 with fftool dipoles), EC-DMC 0.62 (0.68), DMC-DMC 0.97
+    (~1.00): solvent cohesion over-removed, plus the polarisation double counting above -> likely cause of -6.5% density.
+- **Consequence:** a full-polarisable baseline should essentially be the OPLS&Pol model itself (its RESP solvent charges,
+  OPLS-AA LJ, Table 9/10 Drude parameters; CL&Pol ions), rebuilt with polarizer / scaleLJ / coul_tt. Check which LJ
+  (e.g. H 2.50/0.030 vs fftool 2.42/0.015) and whether sigma x0.985 is used in the paper. The partial models could arguably
+  also take the OPLS&Pol solvent; decide whether the consistency gain is worth losing direct comparability with the
+  fftool-solvent non-polarisable models.
