@@ -1,0 +1,16 @@
+# pf6_oplspol.ff -- PF6- as in OPLS&Pol (SI Table 8 charges = CL&P; SI Fig. 2 LJ P 3.74/0.20, F 3.118/0.061 kcal/mol)
+# bonded terms from CL&P (polar/baseline-topologies/PF6.ff)
+# units: kJ/mol, A, deg
+
+ATOMS
+#     typ   m/u     q/e    pot   pars
+P     P    30.974   1.34   lj    3.74   0.83680
+FP    F    18.998  -0.39   lj    3.118  0.25522
+
+BONDS
+# i j    pot    re/A    kr/kJmol-1
+P   F    harm   1.606   3100.0
+
+ANGLES
+# i j   k    pot    th/deg  ka/kjmol-1
+F   P   F    harm    90.0  1165.0

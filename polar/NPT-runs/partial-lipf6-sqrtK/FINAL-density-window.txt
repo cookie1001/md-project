@@ -1,0 +1,12 @@
+log.lammps: block -1, 3001 thermo rows, 3.000 ns, sampled every 1.00 ps
+last-frame (snapshot) volume = 104430.470 A^3, density = 1.28638 g/cm3
+
+window/ns      n   <density>   +/- SEM     <volume>            lscale  vs longest
+     1.00   1001     1.28110   0.00027   104862.225 1.001376231650937     -0.076%
+     2.00   2001     1.28208   0.00053   104782.890 1.001123632310549     +0.000%
+('vs longest' = deviation from the longest window, 2 ns)
+
+    rho 1 ns: 1.2811e+00 g/cm3  (exp 1.2890e+00 g/cm3, -0.61%)
+    rho 2 ns: 1.2821e+00 g/cm3  (exp 1.2890e+00 g/cm3, -0.54%)
+
+Plot saved to density_window.png

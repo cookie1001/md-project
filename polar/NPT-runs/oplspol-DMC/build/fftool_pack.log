@@ -1,0 +1,5 @@
+density 11.26 mol/L  box [48.0 48.0 48.0] A
+molecule_file      species           nmol force_field      natom nbond source  charge
+  dmc_oplspol.zmat dmc_oplspol        750 dmc_oplspol.ff      12    11 file   +0.0000
+Packmol file
+  pack.inp

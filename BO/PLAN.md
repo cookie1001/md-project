@@ -32,8 +32,12 @@ Before starting: ion-pairing target for FSI/OTf as CIP fraction (they aggregate;
 for it; OTf has no solvent-D reference and its viscosity is an estimate (dynamics indicative only).
 
 ## Dynamics (if structure fits but D is off)
-- First diagnose: D(EC), D(DMC) of the salt-free fftool runs vs neat-solvent experiment. Slow neat solvent -> solvent FF
-  viscosity (ion params cannot fix it). Correct neat solvent -> ion-solvent coupling.
+- Diagnosed (7 Dec 2026, `tests/solvent-ff/solvent-ff-results.xlsx`, "Neat solvent D"): salt-free fftool solvent is
+  already too slow vs Uchida (298 K): neat DMC -34%; x_EC 0.663 EC -19%, DMC -21% (indicative, 5 ns NPT). This matches
+  the solvent errors in the x* electrolyte (EC -19%, DMC -17%), so the slow solvent is a solvent-FF property; ion
+  parameters cannot fix it. Relative to that solvent, x* ions (Li -10%, PF6 -23%) are roughly in line.
+  -> If dynamics enter the objective, either accept a solvent-limited D (compare ion D relative to solvent D), or relax
+  "solvent fixed" with a solvent-solvent eps (or global LJ) scale; discuss with supervisor first.
 - Handles, in order: eps_Li (shell stickiness, residence, D(Li)); anion-solvent eps scale (D(anion));
   solvent-solvent eps scale only as a last resort.
 - Bring dynamics into the objective via multi-fidelity: cheap NPT structure every eval + sparse longer NVT for D.
@@ -46,26 +50,35 @@ for it; OTf has no solvent-D reference and its viscosity is an estimate (dynamic
   1.238 +/- 0.002 (-3.9%, vs -6.5% unscaled); quick CN EC/DMC/PF6 2.93/1.31/0.65, f_EC 0.69 (indicative). The fix works
   but is not enough, so no production on this model.
 
-### Open issue (deal with later): solvent parameters in the polarisable models
-- **Why fftool/OPLS solvent charges are not used with Drudes in principle:** fixed-charge OPLS partial charges are an
-  effective set that already absorbs some polarisation implicitly. Adding Drudes on top double-counts polarisation (in
-  the electrostatics, beyond what K_LJ removes from the LJ). Drude models need charges derived for that purpose: OPLS&Pol
-  uses RESP charges (SI Table 7: EC carbonyl O -0.6461, DMC -0.6592) with OPLS-AA LJ, and validates neat densities
-  (SI Table 12: EC 1.316, DMC 1.067 g/cm3).
-- **Mismatch in what was built:** OPLS&Pol pieces (polarisabilities SI Table 9, r_COM SI Table 10, fragment dipoles in
-  fragment.ff: EC 6.04 D, DMC 1.08 D = RESP values) were combined with fftool charges (EC 5.34 D, DMC 0.16 D). So K_LJ was
-  computed for RESP-charged molecules but applied to fftool-charged ones.
-- **Effect per model:**
-  - Non-polarisable models (x*, all BO and screening): unaffected (no OPLS&Pol parameters).
-  - Original partial Drude PF6/FSI/OTf: unaffected by this mismatch (no K scaling was applied at all; their issue is the
-    missing epsilon scaling).
-  - Partial sqrt(K) LiPF6: K for PF6-solvent is dominated by the PF6 charge term; consistent fftool dipoles would change
-    sqrt(K) 0.614 -> 0.630 (EC, +2.6% in eps) and 0.699 -> 0.702 (DMC, +0.4%). Minimal, but arguably the partial model
-    should also use the OPLS&Pol solvent for full consistency.
-  - Full Drude: affected most. Solvent-solvent K: EC-EC 0.46 (0.52 with fftool dipoles), EC-DMC 0.62 (0.68), DMC-DMC 0.97
-    (~1.00): solvent cohesion over-removed, plus the polarisation double counting above -> likely cause of -6.5% density.
-- **Consequence:** a full-polarisable baseline should essentially be the OPLS&Pol model itself (its RESP solvent charges,
-  OPLS-AA LJ, Table 9/10 Drude parameters; CL&Pol ions), rebuilt with polarizer / scaleLJ / coul_tt. Check which LJ
-  (e.g. H 2.50/0.030 vs fftool 2.42/0.015) and whether sigma x0.985 is used in the paper. The partial models could arguably
-  also take the OPLS&Pol solvent; decide whether the consistency gain is worth losing direct comparability with the
-  fftool-solvent non-polarisable models.
+### Open issue: solvent parameters in the polarisable models (corrected 7 Dec 2026)
+- **CL&Pol method:** keep the fixed-charge CL&P/OPLS charges, add Drudes, and remove double-counted induction via K_LJ
+  on the LJ only. Fragment dipoles in fragment.ff are QM properties of the molecule (CL&Pol: MP2/cc-pVTZ), not dipoles
+  of the FF charges. So fftool charges + Drudes + K_LJ is a legitimate CL&Pol-style build, and using OPLS&Pol's
+  EC/DMC dipoles (6.04 / 1.08 D) and r_COM with fftool charges is what the scheme expects.
+  (An earlier note here claiming electrostatic double counting and a "dipole mismatch" was overstated and is withdrawn.)
+- **Why OPLS&Pol pieces were needed:** CL&Pol provides the ion fragments (PF6, FSI, OTf) but, as far as checked, no
+  EC/DMC fragment data (dipoles, dimer r_COM); fragment.ff marks EC/DMC "from opls and pol".
+- **Two legitimate full-Drude variants, both too dilute in the EC-rich 1 M electrolyte:**
+  - CL&Pol-style (`initial-lipf6`: fftool solvent, CL&Pol ion alpha): density -6.5%; sigma x0.985 -> -3.9%.
+  - OPLS&Pol as published (`full-lipf6-oplspol`: RESP charges SI Table 7, LigParGen OPLS-AA LJ, Li 1.506/0.165,
+    OPLS&Pol alpha; K reproduces SI Table 10): density ~1.24 early on (~-4%).
+  OPLS&Pol only validated LiPF6:EC:DMC 1:3:7 (DMC-rich) on solvation/speciation, and densities for neat solvents
+  (SI Table 12: DMC 1.067, EC 1.316); no LiPF6/carbonate electrolyte density is reported.
+  Shared deficit points at the model class in EC-rich electrolytes (strong K_LJ cuts EC-EC 0.45, EC-PF6 0.37),
+  not a build error. Check: `polar/NPT-runs/oplspol-DMC` (neat DMC, target 1.067) -> confirms the build if reproduced.
+- **Partial models:** CL&P ions + CL&Pol Drude layer + fixed-charge solvent = consistent CL&Pol ion model.
+  Original PF6/FSI/OTf runs lacked eps scaling. sqrt(K) LiPF6 NPT (3 ns): density 1.282 (-0.5%), CN EC/DMC/PF6
+  2.97/1.52/1.00, f_EC 0.66, SSIP/CIP/AGG 0.35/0.41/0.24, indicative D Li/PF6 -57/-66% (unscaled: -60/-70%):
+  more pairing, small speed-up. sqrt(K) is an analogy (one partner polarisable): report as a sensitivity test.
+  Production (30 ns NVT, `polar/NVT-runs/lipf6-sqrtK`) worth running mainly if the OPLS&Pol route also fails.
+- Non-polarisable models (x*, BO, screening): unaffected (no Drude parameters).
+
+## Run queue (as of 7 Dec 2026)
+| Run | Folder | Command | After it finishes |
+|---|---|---|---|
+| OPLS&Pol full Drude NPT (running) | polar/NPT-runs/full-lipf6-oplspol | `lmp -in npt-only.lmp` | density plateau vs 1.205 / 1.238 / exp 1.289 |
+| OPLS&Pol neat DMC NPT | polar/NPT-runs/oplspol-DMC | `lmp -in npt-only.lmp` (stop ~1 ns if clear) | density vs published 1.067 |
+| fftool neat DMC NVT 20 ns | BO/tests/solvent-ff/fftool-DMC-NVT | `lmp -in in.lmp` | solvent D vs Uchida (2.48e-9) |
+| fftool EC:DMC 0.663 NVT 20 ns | BO/tests/solvent-ff/fftool-EC-0.663-NVT | `lmp -in in.lmp` | EC/DMC D vs Uchida (0.904 / 1.01e-9) |
+| (on hold) sqrt(K) partial NVT 30 ns | polar/NVT-runs/lipf6-sqrtK | copy data.nvt_start.lmp from NPT folder, sbatch job.sh | only if the OPLS&Pol route also fails |
+Local launch: `OMP_NUM_THREADS=1 mpirun -np 16 --bind-to none ~/lammps/build/lmp -sf omp -pk omp 1 -in <input>`

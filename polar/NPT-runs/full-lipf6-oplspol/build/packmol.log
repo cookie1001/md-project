@@ -1,0 +1,805 @@
+
+################################################################################
+
+ PACKMOL - Packing optimization for the automated generation of
+ starting configurations for molecular dynamics simulations.
+ 
+                                                             Version 21.2.3 
+
+################################################################################
+
+  Packmol must be run with: packmol < inputfile.inp 
+
+  Userguide at: http://m3g.iqm.unicamp.br/packmol 
+
+  Reading input file... (Control-C aborts)
+  Types of coordinate files specified: xyz
+  Seed for random number generator:      1234567
+  Output file: simbox.xyz
+  Reading coordinate file: dmc_oplspol_pack.xyz
+  Reading coordinate file: ec_oplspol_pack.xyz
+  Reading coordinate file: pf6_oplspol_pack.xyz
+  Reading coordinate file: li_oplspol_pack.xyz
+  Number of independent structures:            4
+  The structures are: 
+  Structure            1 :dmc_oplspol dmc_oplspol.ff(          12  atoms)
+  Structure            2 :ec_oplspol ec_oplspol.ff(          10  atoms)
+  Structure            3 :PF6- pf6_oplspol.ff(           7  atoms)
+  Structure            4 :Li+ li_oplspol.ff(           1  atoms)
+  Maximum number of GENCAN loops for all molecule packing:          800
+  Distance tolerance:    2.5000000000000000     
+  Number of molecules of type            1 :          357
+  Number of molecules of type            2 :          450
+  Number of molecules of type            3 :           60
+  Number of molecules of type            4 :           60
+  Total number of restrictions:            4
+  Total number of atoms:         9264
+  Total number of molecules:          927
+  Number of fixed molecules:            0
+  Number of free molecules:          927
+  Number of variables:         5562
+  Total number of fixed atoms:            0
+  Maximum internal distance of type            1 :    6.3813222480804086     
+  Maximum internal distance of type            2 :    4.1075247177497296     
+  Maximum internal distance of type            3 :    3.2120000000000002     
+  Maximum internal distance of type            4 :    0.0000000000000000     
+  All atoms must be within these coordinates: 
+   x: [   -994.88098141066018      ,    1005.1190185893398       ] 
+   y: [   -993.60000000000002      ,    1006.4000000000000       ] 
+   z: [   -994.88098141066018      ,    1005.1190185893398       ] 
+  If the system is larger than this, increase the sidemax parameter. 
+
+################################################################################
+
+  Building initial approximation ... 
+
+################################################################################
+
+  Adjusting initial point to fit the constraints 
+
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+
+  Molecules of type:            1
+
+  Packing:|0                                                        100%|
+          |******************************************************
+
+  Restraint-only function value:    3.2832838864805626E-002
+  Maximum violation of the restraints:    9.7803092552020184E-003
+
+--------------------------------------------------------------------------------
+
+  Molecules of type:            2
+
+  Packing:|0                                                        100%|
+          |***************************************
+
+  Restraint-only function value:    6.8009164916260599E-003
+  Maximum violation of the restraints:    6.7668749949932492E-003
+
+--------------------------------------------------------------------------------
+
+  Molecules of type:            3
+
+  Packing:|0                                                        100%|
+          |******************
+
+  Restraint-only function value:    4.4187670376009056E-003
+  Maximum violation of the restraints:    4.0925747924567954E-003
+
+--------------------------------------------------------------------------------
+
+  Molecules of type:            4
+
+  Packing:|0                                                        100%|
+          |******
+
+  Restraint-only function value:    2.2682749687629237E-013
+  Maximum violation of the restraints:    1.4122535313643496E-014
+
+--------------------------------------------------------------------------------
+
+  Rescaling maximum and minimum coordinates... 
+  Minimum and maximum coordinates after constraint fitting: 
+   x: [    1.4846114743868866      ,    46.598895446079190       ] 
+   y: [    1.4642929123907047      ,    46.582261017468745       ] 
+   z: [    1.4861225115566394      ,    46.552956512701563       ] 
+  Computing size of patches... 
+  Number of cells in each direction and cell sides: 
+   x:           18  cells of size    2.8119046650940169     
+   y:           18  cells of size    2.8121093391710024     
+   z:           18  cells of size    2.8092685556191626     
+  Cell-system length:   50.61428  50.61797  50.56683
+  Reseting center of mass... 
+
+--------------------------------------------------------------------------------
+
+  Setting initial trial coordinates ... 
+
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+
+  Molecules of type:            1
+  Adjusting random positions to fit the constraints. 
+  Packing:|0                                                        100%|
+          |************
+  Restraint-only function value:    5.0322665069602394E-005
+  Maximum violation of the restraints:    5.0322665069602394E-005
+
+--------------------------------------------------------------------------------
+
+  Molecules of type:            2
+  Adjusting random positions to fit the constraints. 
+  Packing:|0                                                        100%|
+          |*********
+  Restraint-only function value:    3.3542021851494419E-003
+  Maximum violation of the restraints:    3.3542021851494419E-003
+
+--------------------------------------------------------------------------------
+
+  Molecules of type:            3
+  Adjusting random positions to fit the constraints. 
+  Packing:|0                                                        100%|
+          |***
+  Restraint-only function value:    0.0000000000000000     
+  Maximum violation of the restraints:    0.0000000000000000     
+
+--------------------------------------------------------------------------------
+
+  Molecules of type:            4
+  Adjusting random positions to fit the constraints. 
+  Restraint-only function value:    0.0000000000000000     
+  Maximum violation of the restraints:    0.0000000000000000     
+
+################################################################################
+
+  Objective function at initial point:    318274.78552292025     
+
+################################################################################
+
+  Packing molecules of type:            1
+
+################################################################################
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            0
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .12324E+03
+  Best function value before: f = .73819E+05
+  Improvement from best function value:    99.83 %
+  Improvement from last loop:    99.83 %
+  Maximum violation of target distance:     4.558829
+  Maximum violation of the constraints: .21854E+01
+  All-type function value: .23654E+06
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            1
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .99016E+00
+  Best function value before: f = .12324E+03
+  Improvement from best function value:    99.20 %
+  Improvement from last loop:    99.20 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .21239E+00
+  All-type function value: .23690E+06
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            2
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .33664E-01
+  Best function value before: f = .99016E+00
+  Improvement from best function value:    96.60 %
+  Improvement from last loop:    96.60 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .11393E-01
+  All-type function value: .23719E+06
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            3
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |***
+
+  Function value from last GENCAN loop: f = .26279E-01
+  Best function value before: f = .33664E-01
+  Improvement from best function value:    21.94 %
+  Improvement from last loop:    21.94 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .84702E-02
+  Current structure written to file: simbox.xyz
+--------------------------------------------------------------------------------
+  Packing solved for molecules of type           1
+  Objective function value:    2.6278780440685018E-002
+  Maximum violation of target distance:    0.0000000000000000     
+  Max. constraint violation:    8.4701913231606963E-003
+--------------------------------------------------------------------------------
+
+################################################################################
+
+  Packing molecules of type:            2
+
+################################################################################
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            0
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .49253E+01
+  Best function value before: f = .73439E+05
+  Improvement from best function value:    99.99 %
+  Improvement from last loop:    99.99 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .11172E+01
+  All-type function value: .15390E+06
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            1
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |************************************************
+
+  Function value from last GENCAN loop: f = .17305E-01
+  Best function value before: f = .49253E+01
+  Improvement from best function value:    99.65 %
+  Improvement from last loop:    99.65 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .71358E-02
+  Current structure written to file: simbox.xyz
+--------------------------------------------------------------------------------
+  Packing solved for molecules of type           2
+  Objective function value:    1.7304901142250546E-002
+  Maximum violation of target distance:    0.0000000000000000     
+  Max. constraint violation:    7.1358134940926196E-003
+--------------------------------------------------------------------------------
+
+################################################################################
+
+  Packing molecules of type:            3
+
+################################################################################
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            0
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |******
+
+  Function value from last GENCAN loop: f = .00000E+00
+  Best function value before: f = .68702E+03
+  Improvement from best function value:    99.99 %
+  Improvement from last loop:    99.99 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .00000E+00
+  Current structure written to file: simbox.xyz
+--------------------------------------------------------------------------------
+  Packing solved for molecules of type           3
+  Objective function value:    0.0000000000000000     
+  Maximum violation of target distance:    0.0000000000000000     
+  Max. constraint violation:    0.0000000000000000     
+--------------------------------------------------------------------------------
+
+################################################################################
+
+  Packing molecules of type:            4
+
+################################################################################
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            0
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |***
+
+  Function value from last GENCAN loop: f = .00000E+00
+  Best function value before: f = .21395E+02
+  Improvement from best function value:    99.99 %
+  Improvement from last loop:    99.99 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .00000E+00
+  Current structure written to file: simbox.xyz
+--------------------------------------------------------------------------------
+  Packing solved for molecules of type           4
+  Objective function value:    0.0000000000000000     
+  Maximum violation of target distance:    0.0000000000000000     
+  Max. constraint violation:    0.0000000000000000     
+--------------------------------------------------------------------------------
+
+################################################################################
+
+  Packing all molecules together 
+
+################################################################################
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            0
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .67960E+04
+  Best function value before: f = .15386E+06
+  Improvement from best function value:    95.58 %
+  Improvement from last loop:    95.58 %
+  Maximum violation of target distance:     5.266868
+  Maximum violation of the constraints: .66993E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            1
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .18941E+04
+  Best function value before: f = .67960E+04
+  Improvement from best function value:    72.13 %
+  Improvement from last loop:    72.13 %
+  Maximum violation of target distance:     5.920780
+  Maximum violation of the constraints: .89593E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            2
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .12396E+04
+  Best function value before: f = .18941E+04
+  Improvement from best function value:    34.56 %
+  Improvement from last loop:    34.56 %
+  Maximum violation of target distance:     5.404759
+  Maximum violation of the constraints: .88307E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            3
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .85778E+03
+  Best function value before: f = .12396E+04
+  Improvement from best function value:    30.80 %
+  Improvement from last loop:    30.80 %
+  Maximum violation of target distance:     0.076071
+  Maximum violation of the constraints: .83737E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            4
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .57597E+03
+  Best function value before: f = .85778E+03
+  Improvement from best function value:    32.85 %
+  Improvement from last loop:    32.85 %
+  Maximum violation of target distance:     0.858898
+  Maximum violation of the constraints: .56376E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            5
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .46809E+03
+  Best function value before: f = .57597E+03
+  Improvement from best function value:    18.73 %
+  Improvement from last loop:    18.73 %
+  Maximum violation of target distance:     0.820949
+  Maximum violation of the constraints: .53516E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            6
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .34517E+03
+  Best function value before: f = .46809E+03
+  Improvement from best function value:    26.26 %
+  Improvement from last loop:    26.26 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .39702E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            7
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .26004E+03
+  Best function value before: f = .34517E+03
+  Improvement from best function value:    24.66 %
+  Improvement from last loop:    24.66 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .35668E+01
+
+--------------------------------------------------------------------------------
+
+  Current solution written to file: simbox.xyz
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            8
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .20781E+03
+  Best function value before: f = .26004E+03
+  Improvement from best function value:    20.08 %
+  Improvement from last loop:    20.08 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .29557E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:            9
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .17647E+03
+  Best function value before: f = .20781E+03
+  Improvement from best function value:    15.08 %
+  Improvement from last loop:    15.08 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .26172E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           10
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .15338E+03
+  Best function value before: f = .17647E+03
+  Improvement from best function value:    13.09 %
+  Improvement from last loop:    13.09 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .23049E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           11
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .13554E+03
+  Best function value before: f = .15338E+03
+  Improvement from best function value:    11.63 %
+  Improvement from last loop:    11.63 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .21301E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           12
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .12129E+03
+  Best function value before: f = .13554E+03
+  Improvement from best function value:    10.51 %
+  Improvement from last loop:    10.51 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .18517E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           13
+  Scaling radii by:    1.1000000000000001     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .11057E+03
+  Best function value before: f = .12129E+03
+  Improvement from best function value:     8.84 %
+  Improvement from last loop:     8.84 %
+  Maximum violation of target distance:     0.000000
+  Maximum violation of the constraints: .16179E+01
+
+--------------------------------------------------------------------------------
+
+  Current solution written to file: simbox.xyz
+  Moving worst molecules ... 
+  Function value before moving molecules:   110.57127670514079     
+  Type         1 molecules with non-zero contributions:   34.73%
+  Moving        17 molecules of type         1
+  New positions will be based on good molecules (movebadrandom is not set) 
+   Moving:|0                                                        100%|
+          |*************************************************************|
+  Type         2 molecules with non-zero contributions:   36.22%
+  Moving        22 molecules of type         2
+  New positions will be based on good molecules (movebadrandom is not set) 
+   Moving:|0                                                        100%|
+          |*************************************************************|
+  Type         3 molecules with non-zero contributions:   36.67%
+  Moving         3 molecules of type         3
+  New positions will be based on good molecules (movebadrandom is not set) 
+   Moving:|0                                                        100%|
+          |*************************************************************|
+  Type         4 molecules with non-zero contributions:    5.00%
+  Moving         3 molecules of type         4
+  New positions will be based on good molecules (movebadrandom is not set) 
+   Moving:|0                                                        100%|
+          |*************************************************************|
+  Function value after moving molecules:   34985.568202237693     
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           14
+  Scaling radii by:    1.0000000000000000     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .46949E+03
+  Best function value before: f = .11057E+03
+  Improvement from best function value:   -99.99 %
+  Improvement from last loop:    98.66 %
+  Maximum violation of target distance:     4.565484
+  Maximum violation of the constraints: .63348E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           15
+  Scaling radii by:    1.0000000000000000     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .59672E+02
+  Best function value before: f = .11057E+03
+  Improvement from best function value:    46.03 %
+  Improvement from last loop:    87.29 %
+  Maximum violation of target distance:     1.148676
+  Maximum violation of the constraints: .15598E+01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           16
+  Scaling radii by:    1.0000000000000000     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .78587E+01
+  Best function value before: f = .59672E+02
+  Improvement from best function value:    86.83 %
+  Improvement from last loop:    86.83 %
+  Maximum violation of target distance:     0.146893
+  Maximum violation of the constraints: .54356E+00
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           17
+  Scaling radii by:    1.0000000000000000     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .17449E+01
+  Best function value before: f = .78587E+01
+  Improvement from best function value:    77.80 %
+  Improvement from last loop:    77.80 %
+  Maximum violation of target distance:     0.081408
+  Maximum violation of the constraints: .13763E+00
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           18
+  Scaling radii by:    1.0000000000000000     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .48155E+00
+  Best function value before: f = .17449E+01
+  Improvement from best function value:    72.40 %
+  Improvement from last loop:    72.40 %
+  Maximum violation of target distance:     0.049078
+  Maximum violation of the constraints: .34562E-01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           19
+  Scaling radii by:    1.0000000000000000     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .15008E+00
+  Best function value before: f = .48155E+00
+  Improvement from best function value:    68.83 %
+  Improvement from last loop:    68.83 %
+  Maximum violation of target distance:     0.019804
+  Maximum violation of the constraints: .13010E-01
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           20
+  Scaling radii by:    1.0000000000000000     
+
+  Packing:|0                                                        100%|
+          |*************************************************************|
+
+  Function value from last GENCAN loop: f = .49813E-01
+  Best function value before: f = .15008E+00
+  Improvement from best function value:    66.81 %
+  Improvement from last loop:    66.81 %
+  Maximum violation of target distance:     0.010319
+  Maximum violation of the constraints: .35029E-02
+
+--------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+
+  Starting GENCAN loop:           21
+  Scaling radii by:    1.0000000000000000     
+
+  Packing:|0                                                        100%|
+          |***************************
+
+  Function value from last GENCAN loop: f = .30690E-01
+  Best function value before: f = .49813E-01
+  Improvement from best function value:    38.39 %
+  Improvement from last loop:    38.39 %
+  Maximum violation of target distance:     0.009926
+  Maximum violation of the constraints: .21933E-02
+
+################################################################################
+
+                                 Success! 
+              Final objective function value: .30690E-01
+              Maximum violation of target distance:   0.009926
+              Maximum violation of the constraints: .21933E-02
+
+--------------------------------------------------------------------------------
+
+              Please cite this work if Packmol was useful: 
+
+           L. Martinez, R. Andrade, E. G. Birgin, J. M. Martinez, 
+         PACKMOL: A package for building initial configurations for
+                   molecular dynamics simulations. 
+        Journal of Computational Chemistry, 30(13) pp. 2157-2164, 2009.
+                  https://doi.org/10.1002/jcc.21224
+
+################################################################################
+
+  Solution written to file: simbox.xyz
+
+--------------------------------------------------------------------------------
+
+   Running time:    31.5513859      seconds. 
+
+--------------------------------------------------------------------------------
+
+

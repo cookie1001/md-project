@@ -1,0 +1,47 @@
+# ec_oplspol.ff -- OPLS&Pol solvent (Wang & Wu): RESP charges q' from SI Table 7;
+# LJ and bonded terms = OPLS-AA as in LigParGen (identical to OPLS&Pol SI Fig. 2 LJ: C 3.55/0.07, OS 2.90/0.14,
+# O 2.96/0.21, CT 3.50/0.066, H 2.50/0.03 kcal/mol). Source of non-charge terms: BO/forcefields/ligpargen/ec_lpg.ff
+# units: kJ/mol, A, deg
+# bond and angle force constants are in the form k/2 (x - x0)^2
+# improper dihedrals are relative to the third atom in the list
+# atoms sharing a type merged; charges averaged (molecule total -0.000000)
+
+ATOMS
+# type  m/u        q/e        pot   pars
+COC    C_2     12.011  +0.9261  lj    3.5500  0.29288
+OSC    OS      15.999  -0.4304  lj    2.9000  0.58576
+OCC    O_2     15.999  -0.6461  lj    2.9600  0.87864
+C2C    CT      12.011  +0.1790  lj    3.5000  0.27614
+HCC    HC       1.008  +0.0557  lj    2.5000  0.12552
+
+BONDS
+# i    j    pot   re/A    kr/kJmol-1
+C_2   OS    harm  1.3270  1790.752
+C_2   O_2   harm  1.2290  4769.760
+CT    OS    harm  1.4100  2677.760
+CT    CT    harm  1.5290  2242.624
+CT    HC    cons  1.0900  2845.120
+
+ANGLES
+# i    j    k    pot   th/deg  ka/kjmol-1
+OS    C_2   O_2   harm  123.400  694.544
+OS    C_2   OS    harm  117.450  586.848
+CT    OS    C_2   harm  116.900  694.544
+CT    CT    OS    harm  109.500  418.400
+HC    CT    OS    harm  109.500  292.880
+CT    CT    HC    harm  110.700  313.800
+HC    CT    HC    harm  107.800  276.144
+
+DIHEDRALS
+# i    j    k    l    pot    v1      v2       v3      v4
+CT    OS    C_2   OS     opls   19.5351   21.4388    0.0000    0.0000
+CT    CT    OS    C_2    opls   -5.1045   -0.5272    1.7656    0.0000
+C_2   OS    CT    HC     opls    0.0000    0.0000    0.8284    0.0000
+HC    CT    CT    OS     opls    0.0000    0.0000    1.2552    0.0000
+CT    OS    C_2   O_2    opls    0.0000   21.4388    0.0000    0.0000
+HC    CT    CT    HC     opls    0.0000    0.0000    1.2552    0.0000
+OS    CT    CT    OS     opls   -2.3012    0.0000    0.0000    0.0000
+
+IMPROPER
+# i    j    k    l    pot    v1      v2       v3      v4
+OS    OS    C_2   O_2    opls    0.0000   87.8640    0.0000    0.0000

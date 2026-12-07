@@ -1,0 +1,9 @@
+# created by fftool
+tolerance 2.5
+filetype xyz
+output simbox.xyz
+
+structure dmc_oplspol_pack.xyz
+  number 750
+  inside box 1.5000 1.5000 1.5000 46.5000 46.5000 46.5000
+end structure

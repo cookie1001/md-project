@@ -1,0 +1,6 @@
+# li_oplspol.ff -- Li+ as in OPLS&Pol (SI Fig. 2 LJ: sigma 1.506 A, eps 0.165 kcal/mol; SI Table 8 charge +1)
+# units: kJ/mol, A, deg
+
+ATOMS
+#     typ   m/u     q/e    pot   pars
+Li    Li    6.941  +1.00   lj    1.506  0.69036

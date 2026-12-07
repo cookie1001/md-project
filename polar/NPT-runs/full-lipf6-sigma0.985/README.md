@@ -22,5 +22,6 @@ Quick analysis (0.10-0.235 ns, indicative only: Li+ shells exchange on ns timesc
   3 ns value (1.205) shows this short window is representative for density.
 - quick-run.txt (baseline.py from step 100000): CN EC 2.93, DMC 1.31, PF6 0.65, total 4.90, f_EC 0.691
   (original full model: CN EC 3.64, DMC 1.12, PF6 0.38, f_EC 0.765).
-Conclusion: sigma x0.985 recovers ~2.6% of density and changes the shell, but the model stays ~4% too dilute; the
-proper fix is the OPLS&Pol solvent (RESP charges), not further ad-hoc corrections.
+Conclusion: sigma x0.985 recovers ~2.6% of density and changes the shell, but the model stays ~4% too dilute. The
+OPLS&Pol build as published (../full-lipf6-oplspol) is similarly ~4% low, so the deficit looks like a property of this
+model class in the EC-rich electrolyte rather than of this build (see BO/PLAN.md, corrected 7 Dec 2026).

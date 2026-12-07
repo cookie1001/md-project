@@ -1,0 +1,18 @@
+# alpha_oplspol.ff -- OPLS&Pol polarisabilities (SI Table 9); H alpha lumped onto bonded heavy atom by polarizer
+# k = 4184 kJ/mol/A2 in the k/2 d^2 form = OPLS&Pol K_D 500 kcal/mol/A2 (Lamoureux, E = K d^2); Drude mass 0.4; Thole a 2.6
+# type  dm/u   dq/e  k/(kJ/molA2)  alpha/A3  a_thole
+Li      0.4    -1.0     4184.0   0.019   2.6
+P       0.4    -1.0     4184.0   2.460   2.6
+FP      0.4    -1.0     4184.0   0.364   2.6
+# EC
+COC     0.4    -1.0     4184.0   1.237   2.6
+OCC     0.4    -1.0     4184.0   0.667   2.6
+OSC     0.4    -1.0     4184.0   0.585   2.6
+C2C     0.4    -1.0     4184.0   1.495   2.6
+HCC     0.4    -1.0     4184.0   0.134   2.6
+# DMC
+COD     0.4    -1.0     4184.0   1.230   2.6
+OCD     0.4    -1.0     4184.0   0.650   2.6
+OSD     0.4    -1.0     4184.0   0.601   2.6
+C4D     0.4    -1.0     4184.0   1.791   2.6
+HCD     0.4    -1.0     4184.0   0.134   2.6

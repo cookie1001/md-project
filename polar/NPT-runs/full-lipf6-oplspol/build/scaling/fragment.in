@@ -1,0 +1,4 @@
+#name   indices      (data.lmp types: 1-5 DMC, 6-10 EC, 11-12 PF6, 13 Li)
+dmc     1:5
+ec      6:10
+pf6     11:12

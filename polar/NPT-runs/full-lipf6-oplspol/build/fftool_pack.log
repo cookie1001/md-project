@@ -1,0 +1,11 @@
+density 13.92 mol/L  box [48.0 48.0 48.0] A
+molecule_file      species           nmol force_field      natom nbond source  charge
+  dmc_oplspol.zmat dmc_oplspol        357 dmc_oplspol.ff      12    11 file   +0.0000
+  ec_oplspol.zmat  ec_oplspol         450 ec_oplspol.ff       10    10 file   +0.0000
+  warning: PF6- angle F-P-F 2-1-7 180.00 removed
+  warning: PF6- angle F-P-F 3-1-6 180.00 removed
+  warning: PF6- angle F-P-F 4-1-5 180.00 removed
+  pf6_oplspol.zmat PF6-                60 pf6_oplspol.ff       7     6 file   -1.0000
+  li_oplspol.zmat  Li+                 60 li_oplspol.ff        1     0 file   +1.0000
+Packmol file
+  pack.inp
