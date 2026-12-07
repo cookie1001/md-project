@@ -19,3 +19,9 @@ EC-PF6 0.37 (0.3669), EC-EC 0.46 (0.4518), EC-DMC 0.62 (0.6151), DMC-DMC 0.97 (0
 Check: 5 ps test run stable (no errors, Drude T ~1 K, T_COM ~300 K, all 276 pairs explicit).
 
 Run: lmp -in npt-only.lmp   Compare density with initial-lipf6 (1.205) and full-lipf6-sigma0.985 (1.238); exp 1.289.
+
+Result (3 ns NPT complete, 12.6 h; analysed last 2 ns, step 1000000 on; FINAL-density-window.txt, FINAL-baseline.txt,
+FINAL-shell.txt). Density plateaued: 1.248 g/cm3 for both 1 and 2 ns windows (-3.2% vs exp 1.289; initial-lipf6 1.205,
+sigma0.985 1.238). Shell: CN EC/DMC/PF6 3.27/0.74/0.006, f_EC 0.82 (exp 0.704); mostly (3,1,0) 0.47 and (4,0,0) 0.40;
+SSIP 0.997 (almost no ion pairing). Li-O cutoff ~2.6-2.9 A (small Li sigma 1.506). Indicative D (+YH, 2 ns NPT,
+fit 0.5-1 ns): Li -3%, PF6 0%, EC -22%, DMC +31%.
