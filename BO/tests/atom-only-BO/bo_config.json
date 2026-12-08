@@ -1,0 +1,93 @@
+{
+  "_note": "Per-atom-only LiPF6 BO (Dec 2026, BO/PLAN.md 'First BO'). Objective = rev4 copied unchanged (same hash as nonpolar-BO/pf6/bo), no diffusion term. Parameters act on per-atom (diagonal) LJ only; every cross term comes from pair_modify mix geometric. No pair-specific terms, no anion-solvent scale. Do not edit mid-BO. r_lio/eps_li_log10 parameterisation of Li+ (9 Dec, before round 0): see README.",
+  "pf6": {
+    "q_ref": 1.0,
+    "types": {
+      "cation": "Li",
+      "scale_charge": [
+        "Li",
+        "P",
+        "FP"
+      ],
+      "carbonyl_ec": "OCC",
+      "carbonyl_dmc": "OCD",
+      "anion_contact": "FP"
+    },
+    "params": {
+      "q_scale": {
+        "lo": 0.6,
+        "hi": 1.1,
+        "init_lo": 0.7,
+        "init_hi": 0.95,
+        "baseline": 1.0,
+        "note": "as rev4 (Li, P, FP scaled together). init range from the old GP charge band ~0.77-0.91"
+      },
+      "r_lio": {
+        "lo": 1.7,
+        "hi": 2.15,
+        "baseline": 2.0473,
+        "unit": "A",
+        "note": "Li-O(carbonyl) contact distance: r where the geometrically mixed Li-O LJ = +U_kcal (2 kcal/mol, repulsive side), O = carbonyl_ec diagonal (OCC = OCD 2.96/0.21). render_params solves for sigma_Li given (r_lio, eps_li); exact (quadratic in (sigma/r)^6). Published Li+ sets 1.78-2.08 (Dang 1.85, JC TIP3P/TIP4PEw/SPC/E 1.93/1.78/1.83, ECCions81 1.79, CL&P 2.05, Jensen-Jorgensen 2.08); x* per-atom 1.75. lo 1.70 (9 Dec): simulated Li-O(carbonyl) peaks span 1.7-2.0 A (Ong et al. JPCB 2015, 119, 1535, citing classical and AIMD work; their PBE peak ~1.9); measured here Li-O peak = r_lio + 0.00-0.08 (CL&P q 0.7-1.0, x*, per-atom runs). Keeps x* (1.75) inside. hi 2.15 above all sets and neutron Li-O(DMC) 2.08."
+      },
+      "eps_li_log10": {
+        "lo": -3.4,
+        "hi": -0.4,
+        "baseline": -1.738,
+        "unit": "log10(kcal/mol)",
+        "note": "Li-Li diagonal eps on a log scale (0.0004-0.40 kcal/mol). Spans the published sets: Jensen-Jorgensen 0.0005 (-3.30), CL&P 0.018279 (-1.738), JC TIP3P 0.028 (-1.55), ECCions81 0.052 (-1.28), JC TIP4PEw 0.104 (-0.98), Dang/OPLS&Pol 0.165 (-0.78), JC SPC/E 0.337 (-0.47). At fixed r_lio it only changes wall stiffness (sigma_Li follows)."
+      },
+      "sigma_fp": {
+        "lo": 2.7,
+        "hi": 3.45,
+        "baseline": 3.12,
+        "unit": "A",
+        "note": "FP-FP diagonal sigma (CL&P 3.12), free both sides. Changes Li-F, F-solvent and F-F together. x* anion-solvent x0.952 ~ sigma_fp 2.83 for F-solvent pairs. eps_FP and P fixed"
+      }
+    },
+    "objective": {
+      "density": {
+        "target_gcm3": 1.289,
+        "tol_rel": 0.005
+      },
+      "f_ec": {
+        "target": 0.7037,
+        "tol_rel": 0.045,
+        "note": "from CN_EC/(CN_EC+CN_DMC) of the lit means; source spread ~ +-0.03"
+      },
+      "cn_ec": {
+        "lit": 2.66,
+        "lo": 2.0,
+        "hi": 3.2,
+        "w_lit": 1.0,
+        "w_box": 0.3
+      },
+      "cn_dmc": {
+        "lit": 1.12,
+        "lo": 1.0,
+        "hi": 1.7,
+        "w_lit": 1.0,
+        "w_box": 0.3
+      },
+      "cn_anion": {
+        "lit": 0.27,
+        "lo": 0.15,
+        "hi": 0.5,
+        "w_lit": 1.0,
+        "w_box": 0.1,
+        "note": "rev4. Contact anions per Li: PF6 with >=1 FP inside the floating Li-FP first-trough cutoff (solvation_analysis keeps one atom per molecule, so each anion counts once). Equivalent to 1 - alpha_s here: p(2 anions) ~2e-4 (r5_p3). CENTRE lit = 0.27 and band: static dissociation alpha_s = 0.73 +- 0.08 (free-cation fraction, Li-P cutoff 4.2 A, 298 K, x_EC ~0.56, std over 3 runs) from a pretrained universal MLIP (SevenNet) for 1 mol/kg LiPF6 in EC/DMC: S. Ju, J. You, G. Kim, Y. Park, H. An, S. Han, Digital Discovery, 2025, doi:10.1039/d5dd00025d, Fig. 5b -> 1 - alpha_s = 0.27 (0.19-0.35). FLOOR lo = 0.15: just below that band. CEILING hi = 0.5: experimental transport dissociation alpha_d ~0.6 at this composition (S. Uchida, T. Kiyobayashi, Phys. Chem. Chem. Phys., 2021, 23, 10875-10887; same figure) bounds contact pairing at <~0.4 (alpha_d also counts correlated non-contact pairs, so 1 - alpha_d >= contact fraction); 0.5 leaves margin. Qualitative support: solvent-separated pairs predominate below ~1.2 M (Seo et al., J. Phys. Chem. C, 2015, 119, 14038). The centre rests on a single simulation source: state this in the report. w_box 0.1 because CN lives on a ~0-0.5 scale (0.1 outside the window -> penalty 1)."
+      }
+    },
+    "stage2_targets": {
+      "D_cation_m2s": 1.76e-10,
+      "D_anion_m2s": 2.63e-10,
+      "D_ec_m2s": 3.57e-10,
+      "D_dmc_m2s": 4.4e-10,
+      "viscosity_Pas": 0.00488
+    },
+    "reparam": {
+      "U_kcal": 2.0,
+      "o_ref": "carbonyl_ec",
+      "note": "r_lio replaces sigma_li (9 Dec 2026, before round 0). Same force field (per-atom sigma_Li, eps_Li); only the sampled coordinates change. sigma_Li is derived and logged."
+    }
+  }
+}

@@ -5,7 +5,8 @@ analyse.py -- baseline.py plus every other per-run analysis behind one command. 
 number matches what those scripts give on their own.
 
 Sections:
-    core (default)   baseline.py (density, CN, f_EC, D +YH, g(r)) + shell_analysis.py (shell composition, SSIP/CIP/AGG,
+    core (default)   baseline.py (density, CN, f_EC, D +YH, g(r), Li-X contact distances via contacts.py)
+                     + shell_analysis.py (shell composition, SSIP/CIP/AGG,
                      residence) + msd_bootstrap.py (D uncertainty: particle bootstrap + fit-window spread)
     --diagnostics    msd_loglog.py (log-log slope over the fit window), cn_blocks.py (CN vs time, start-step check),
                      thermo_blockavg.py on --log (thermo plateau), density_window.py on --npt-log (NPT density plateau)
@@ -105,6 +106,7 @@ from solvation_analysis import Solute
 
 from md_common import (load_trajectory, compute_msd, fit_D, density_gcm3, report,
                        window_indices, add_window_args, dedupe_dump)
+from contacts import contact_distances, print_contacts
 
 HERE = Path(__file__).resolve().parent
 
@@ -330,6 +332,14 @@ def core(args):
         report(f"CN({name})@{solute.radii[name]:.2f}A", n, ref.get(f"coordination_{name.lower()}"), "")
     print(f"{'total':>8s}: N = {total_N:.3f}")
     report_ec_fraction("coordinating atoms", coord, solute.radii)
+
+    # contact distances: first g(r) peak and mean Li-X inside the cutoff (contacts.py)
+    contacts = contact_distances(
+        u, cations, {"O(EC)": ec_coord, "O(DMC)": dmc_coord, f"{anion_label} contact": anion_coord,
+                     f"{anion_label} centre": anions},
+        cutoffs={"O(EC)": solute.radii["EC"], "O(DMC)": solute.radii["DMC"],
+                 f"{anion_label} contact": solute.radii[anion_label], f"{anion_label} centre": 4.5})
+    print_contacts(contacts)
 
     # g(r): solvation_analysis' own plot of the RDF it searched, with the chosen cutoff
     from solvation_analysis.rdf_parser import plot_scipy_find_peaks_troughs

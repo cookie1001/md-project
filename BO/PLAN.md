@@ -1,108 +1,86 @@
 # BO restart: decisions and plan (Dec 2026)
 
-## Decisions so far
-- **Solvent FF: fftool / OPLS-AA database EC + DMC**, fixed, never tuned. Only tested set that keeps the experimental
-  EC preference at the same ion treatment (q 0.7, no corrections): f_EC fftool 0.675, LigParGen 0.22, Soetens 1998 0.49
-  (exp 0.704). Densities all within ~3%. Evidence: `tests/solvent-ff/solvent-ff-results.xlsx`.
-  Caveat to state: the DMC is a transfer of the OPLS carbonate block (methyl charge by neutrality), not a published set.
-- **Li+ parameters per-atom, not pair-specific.** x* rewritten as sigma_Li x0.7325 per-atom reproduces it
-  (theta 0.85 vs 0.02, structure intact). A per-atom sigma_F instead of the anion-solvent scale fails (Li-F too close,
-  CN PF6 0.61). Evidence: `tests/old-BO/old-BO-results.xlsx`.
-- Transferability claim = within this base FF (OPLS db solvents + CL&P ions): across salts, composition, T, protocol.
-  Corrections do not transfer across solvent charge sets (x* on LigParGen solvents: f_EC 0.09).
-- **Supervisor reply (7 Dec 2026):** keep DMC.ff (he also found LigParGen DMC over-coordinates Li, scaled its charges
-  x0.7; expects LiPF6 shell ~3 EC + 1 DMC). Per-atom LJ preferred, pair-specific fine if per-atom is not enough:
-  accuracy for this system matters more than transferability. Prefers the fully polarisable model with its density
-  fixed (sigma x0.985 acceptable) over the original non-polar model.
+## Decisions
+- **Solvent FF: fftool / OPLS-AA db EC + DMC, fixed.** Only tested set that keeps the EC preference at the same ion
+  treatment (f_EC fftool 0.675, LigParGen 0.22, Soetens 0.49; exp 0.704); densities all within ~3%.
+  Caveat: the DMC is a transfer of the OPLS carbonate block (methyl charge by neutrality), not a published set.
+  Evidence: `tests/solvent-ff/solvent-ff-results.xlsx`.
+- **Per-atom LJ preferred, pair-specific only if needed** (supervisor 7 Dec: accuracy for this system > transferability).
+  x* rewritten per-atom (sigma_Li x0.7325) keeps its structure (theta 0.85). Evidence: `tests/old-BO/old-BO-results.xlsx`.
+- **Transferability claim** = within this base FF (OPLS-db solvents + CL&P ions). Corrections do not transfer across
+  solvent charge sets (x* on LigParGen solvents: f_EC 0.09).
+- **Supervisor prefers a full Drude model with density fixed** (sigma x0.985 acceptable) over the non-polar model.
 
-## Parameter hierarchy
+## Parameter hierarchy (add a level only when the previous one fails)
 | Level | Parameters | Shared across salts |
 |---|---|---|
-| Li+ (per-atom) | sigma_Li (+ eps_Li if dynamics need it) | yes |
-| Ion charge scale | q | test shared first (ECC = property of the medium) |
-| Anion (pair class) | s_anion: sigma x s for every anion atom x solvent atom pair | per salt, prior centred on 1 |
-| Only if data require | Li+-anion contact correction (NBFIX-style, documented) | per salt |
-| Only if solvent itself is slow | solvent-solvent eps scale (breaks "solvent fixed") | - |
+| Li+ (per-atom) | r_LiO, eps_Li (sigma_Li derived) | yes |
+| Ion charge scale | q | test shared first |
+| Anion (per-atom) | sigma_F of the contact atom | per salt |
+| If per-atom fails | s_anion (anion-solvent sigma scale), then Li-anion contact correction | per salt |
+| Last resort | solvent-solvent eps scale (breaks "solvent fixed") | - |
 
-Add a parameter only when a diagnostic shows the residual it fixes (identifiability, not dimension, is the risk).
+## First BO = per-atom test (LiPF6, structure only) -- `tests/atom-only-BO`, README there
+- **Question:** can per-atom Li+/PF6- parameters reach x*-level structure? Same objective (rev4, hash e41a687a3b),
+  analysis and GP/EI as the old BO; only the parameter space changes. Flow changes wait until after the test.
+- **Parameters:** q_scale 0.6-1.1; r_LiO 1.70-2.15 A; log10 eps_Li -3.4 to -0.4; sigma_FP 2.7-3.45 A.
+- **r_LiO:** Li-O(carbonyl) distance where the Li-O LJ = +2 kcal/mol; sigma_Li solved exactly from (r_LiO, eps_Li).
+  Same force field, better coordinates: 15 published Li+ sets differ 2x in sigma and 4 decades in eps but all sit at
+  r_LiO 1.78-2.08, so the box covers them without unphysical corners. The 2 kcal threshold is only a ruler mark.
+  Measured: Li-O RDF peak = r_LiO + 0-0.08 A. Floor 1.70 = simulated Li-O range 1.7-2.0 (Ong et al. 2015); x* 1.75.
+- **Why eps_Li is free:** it sets wall stiffness at fixed contact; fixing it at CL&P could give a false fail and
+  excludes Dang-like Li+ (OPLS&Pol). Expect a flat GP direction (structure-insensitive); it gets pinned by transport.
+- **Anion:** only sigma_FP. PF6 LJ is consistent across the literature (F ~3.0-3.12 A, eps ~0.06); models differ in
+  charges (q_scale covers this). sigma_FP not reparameterised as r_LiF: sigma_FP also sizes F against solvent, and an
+  independent r_LiF gives sigma_FP 2.0-5.7 A. With its bounds, Li-F follows Li-O (r_LiF = r_LiO -0.15..+0.1); r_LiF
+  logged as a diagnostic. eps_FP is the first thing to add if sigma_FP ends on a bound.
+- **Box:** search on the 20-pair box (10 ns NPT, 3x cheaper); confirm the 2-3 best (GP posterior mean) on the 60-box
+  (old 5 ns protocol, 2-3 seeds). x* 20-box theta is noisy (0.02-2.2 over seeds, f_EC) so 20-box only steers.
+- **Pass:** theta < 1 on the 60-box confirmation (rev4: targets met jointly by construction).
+  Before calling a fail, check bounds: optimum on a bound -> widen and continue.
+- **Next:** pass -> per-atom model; fail -> s_anion, then pair-specific, each with the improved flow.
 
-## First BO: LiPF6, per-atom only, structure only
-- Non-polar, fftool solvent fixed. Parameters: sigma_Li, eps_Li, q, sigma_F (eps_F optional); P fixed.
-  No anion-solvent scale, no pair corrections. Bounds centred on CL&P, wide enough to reach sigma_Li ~0.73; sigma_F
-  free on both sides of 1 (risk: Li-F too close, as in the rewrite test).
-- Objective: rev4 structure terms as in the report, no diffusion term, so theta compares directly with x*.
-- Set the success criterion before running (e.g. theta close to x* and CN PF6 >= ~0.9).
-- Pass -> per-atom model, go to the cross-salt strategy. Fail -> add s_anion (hierarchy above): shown to be needed.
+## Real BO (after the test)
+- Improved flow: contact distances (exp Li-O(EC) 1.90, Li-O(DMC) 2.08, Li-F 2.03 A; x* is 0.15 / 0.3 A short),
+  SSIP/CIP/AGG, transport, revised windows and bounds. New objective -> re-score x* from its trajectories (analysis only).
+- Box: 60-box throughout unless a combination pays off. Options: (1) staged: early rounds on 20-box, then 60-box BO
+  with narrowed bounds; (2) GP on the 60 - 20 offset; (3) full multi-fidelity GP. Transport and AGG stay at 60.
+- Self-D from the 5 ns NPT equilibration is usable for solvent and PF6 (within ~5%); Li+ ~15% low (not yet diffusive).
 
 ## Cross-salt strategy (LiPF6 -> LiFSI, LiOTf)
-1. LiPF6 BO in the per-atom space -> Li+ candidate (expect close to x*).
-2. Transfer test: LiFSI, LiOTf with that Li+ and q, s_anion = 1. If theta acceptable -> anion-only BO per salt (1-2 params).
-3. Only if a salt fails: joint refinement, shared (sigma_Li, eps_Li, q) + per-salt anion params, theta summed over salts;
-   alternate (per-salt anion BO with Li fixed <-> update shared) rather than one 7-9-D BO.
+1. LiPF6 BO -> Li+ and q. 2. Transfer to LiFSI/LiOTf with sigma_F at CL&P; if acceptable, anion-only BO per salt.
+3. Only if a salt fails: joint refinement (shared Li+, q; per-salt anion), alternating rather than one large BO.
+Needed first: ion-pairing targets for FSI/OTf as CIP/AGG fractions (CN overcounts); OTf has no solvent-D reference.
 
-Before starting: ion-pairing target for FSI/OTf as CIP fraction (they aggregate; CN overcounts) and literature values
-for it; OTf has no solvent-D reference and its viscosity is an estimate (dynamics indicative only).
+## Dynamics
+- Salt-free fftool solvent is already slow vs Uchida (20 ns NVT): neat DMC -30%, x_EC 0.663 EC -19%, DMC -21%.
+  Same as the solvent error in x* (EC -19%, DMC -17%): a solvent-FF property, ion parameters cannot fix it.
+- If D enters the objective: compare ion D relative to solvent D, or relax "solvent fixed" (discuss first).
+- Handles: eps_Li (Li residence, D Li); anion-solvent eps (D anion); solvent eps scale last.
 
-## Dynamics (if structure fits but D is off)
-- Diagnosed (7 Dec 2026, `tests/solvent-ff/solvent-ff-results.xlsx`, "Neat solvent D"): salt-free fftool solvent is
-  already too slow vs Uchida (298 K): neat DMC -34%; x_EC 0.663 EC -19%, DMC -21% (indicative, 5 ns NPT). This matches
-  the solvent errors in the x* electrolyte (EC -19%, DMC -17%), so the slow solvent is a solvent-FF property; ion
-  parameters cannot fix it. Relative to that solvent, x* ions (Li -10%, PF6 -23%) are roughly in line.
-  At q 0.7 the solvent looks right (EC +14%, DMC +5%) only because weak ion-solvent interactions mask it; structure
-  does not favour q that low.
-  -> If dynamics enter the objective, either accept a solvent-limited D (compare ion D relative to solvent D), or relax
-  "solvent fixed" with a solvent-solvent eps (or global LJ) scale; discuss with supervisor first.
-- Handles, in order: eps_Li (shell stickiness, residence, D(Li)); anion-solvent eps scale (D(anion));
-  solvent-solvent eps scale only as a last resort.
-- Bring dynamics into the objective via multi-fidelity: cheap NPT structure every eval + sparse longer NVT for D.
+## Polarisable side-tests (polar/)
+- CL&Pol-style full Drude (fftool solvent): density -6.5%; sigma x0.985 -> -3.9%.
+- OPLS&Pol as published: density 1.248 (-3.2%); f_EC 0.82, almost no pairing. Neat DMC 1.0670 = published, so the
+  build is right and the deficit is the model in an EC-rich 1 M electrolyte (paper validates only 1:3:7, no density).
+  Paper protocol: 5 nm box, 10 ns NPT + 20 ns NVT, 1 fs, 12 A, Dang Li+.
+- Running next: OPLS&Pol + sigma x0.985 (`polar/NPT-runs/full-lipf6-oplspol-sigma0.985`); production only if
+  density within ~2%.
+- Partial Drude + sqrt(K) PF6-solvent: density -0.5% but strong pairing, ion D -57/-66%. Sensitivity test only;
+  30 ns NVT on hold unless the OPLS&Pol route fails.
+- Fragment dipoles in CL&Pol are QM properties, so fftool charges + Drudes + K_LJ is a legitimate build.
 
-## Polarisable side-tests (in polar/)
-Priority raised (supervisor, 7 Dec): goal is a full Drude model with density fixed. sigma x0.985 alone leaves -3.9%;
-next decision depends on the OPLS&Pol electrolyte plateau and the neat-DMC check.
-- Partial Drude models had **no eps scaling** (fragment file lacked solvents). LiPF6 rerun with sqrt(K) on PF6-solvent
-  set up: `polar/NPT-runs/partial-lipf6-sqrtK` (3 ns NPT) -> `polar/NVT-runs/lipf6-sqrtK` (30 ns NVT).
-- Full Drude LiPF6 with sigma x0.985 (CL&Pol density fix) set up: `polar/NPT-runs/full-lipf6-sigma0.985` (3 ns NPT).
-  Run a production only if density comes back within ~2%. Result: stopped early at 0.235 ns (plateaued); density
-  1.238 +/- 0.002 (-3.9%, vs -6.5% unscaled); quick CN EC/DMC/PF6 2.93/1.31/0.65, f_EC 0.69 (indicative). The fix works
-  but is not enough, so no production on this model.
-
-### Open issue: solvent parameters in the polarisable models (corrected 7 Dec 2026)
-- **CL&Pol method:** keep the fixed-charge CL&P/OPLS charges, add Drudes, and remove double-counted induction via K_LJ
-  on the LJ only. Fragment dipoles in fragment.ff are QM properties of the molecule (CL&Pol: MP2/cc-pVTZ), not dipoles
-  of the FF charges. So fftool charges + Drudes + K_LJ is a legitimate CL&Pol-style build, and using OPLS&Pol's
-  EC/DMC dipoles (6.04 / 1.08 D) and r_COM with fftool charges is what the scheme expects.
-  (An earlier note here claiming electrostatic double counting and a "dipole mismatch" was overstated and is withdrawn.)
-- **Why OPLS&Pol pieces were needed:** CL&Pol provides the ion fragments (PF6, FSI, OTf) but, as far as checked, no
-  EC/DMC fragment data (dipoles, dimer r_COM); fragment.ff marks EC/DMC "from opls and pol".
-- **Two legitimate full-Drude variants, both too dilute in the EC-rich 1 M electrolyte:**
-  - CL&Pol-style (`initial-lipf6`: fftool solvent, CL&Pol ion alpha): density -6.5%; sigma x0.985 -> -3.9%.
-  - OPLS&Pol as published (`full-lipf6-oplspol`: RESP charges SI Table 7, LigParGen OPLS-AA LJ, Li 1.506/0.165,
-    OPLS&Pol alpha; K reproduces SI Table 10): 3 ns NPT done (8 Dec): density 1.248 (-3.2%, plateaued); CN EC/DMC/PF6
-    3.27/0.74/0.006, f_EC 0.82, SSIP 0.997 (no pairing; matches supervisor's ~3 EC + 1 DMC but over-favours EC);
-    indicative D +YH Li -3%, PF6 0%, EC -22%, DMC +31%. Best density of the full variants, still too dilute.
-  OPLS&Pol only validated LiPF6:EC:DMC 1:3:7 (DMC-rich) on solvation/speciation, and densities for neat solvents
-  (SI Table 12: DMC 1.067, EC 1.316); no LiPF6/carbonate electrolyte density is reported.
-  Shared deficit points at the model class in EC-rich electrolytes (strong K_LJ cuts EC-EC 0.45, EC-PF6 0.37),
-  not a build error. Check: `polar/NPT-runs/oplspol-DMC` (neat DMC, target 1.067) -> confirms the build if reproduced.
-- **Partial models:** CL&P ions + CL&Pol Drude layer + fixed-charge solvent = consistent CL&Pol ion model.
-  Original PF6/FSI/OTf runs lacked eps scaling. sqrt(K) LiPF6 NPT (3 ns): density 1.282 (-0.5%), CN EC/DMC/PF6
-  2.97/1.52/1.00, f_EC 0.66, SSIP/CIP/AGG 0.35/0.41/0.24, indicative D Li/PF6 -57/-66% (unscaled: -60/-70%):
-  more pairing, small speed-up. sqrt(K) is an analogy (one partner polarisable): report as a sensitivity test.
-  Production (30 ns NVT, `polar/NVT-runs/lipf6-sqrtK`) worth running mainly if the OPLS&Pol route also fails.
-- Non-polarisable models (x*, BO, screening): unaffected (no Drude parameters).
-
-## For the meeting (Fri 11 Dec 2026, 12:30)
-- Which model does the BO run on: non-polar, or full Drude (several times the cost per evaluation)?
+## For the meeting (Fri 11 Dec, 12:30)
+- Which model does the BO run on: non-polar, or full Drude (several times the cost)?
 - Full Drude density: is a sigma scale beyond 0.985 (or tuned K_LJ) acceptable?
-- Slow solvent (~20% salt-free, same in x*): accept solvent-limited D, or allow a solvent LJ/eps scale?
-- DMC.ff origin: fftool/OPLS-db carbonate transfer, not CL&Pol.
+- Slow solvent (~20-30% salt-free): accept solvent-limited D, or allow a solvent eps scale?
+- DMC.ff origin: OPLS-db carbonate transfer.
 
-## Run queue (as of 7 Dec 2026)
-| Run | Folder | Command | After it finishes |
-|---|---|---|---|
-| OPLS&Pol full Drude NPT (DONE 8 Dec: 1.248, -3.2%) | polar/NPT-runs/full-lipf6-oplspol | `lmp -in npt-only.lmp` | analysed, see README |
-| OPLS&Pol neat DMC NPT | polar/NPT-runs/oplspol-DMC | `lmp -in npt-only.lmp` (stop ~1 ns if clear) | density vs published 1.067 |
-| fftool neat DMC NVT 20 ns | BO/tests/solvent-ff/fftool-DMC-NVT | `lmp -in in.lmp` | solvent D vs Uchida (2.48e-9) |
-| fftool EC:DMC 0.663 NVT 20 ns | BO/tests/solvent-ff/fftool-EC-0.663-NVT | `lmp -in in.lmp` | EC/DMC D vs Uchida (0.904 / 1.01e-9) |
-| (on hold) sqrt(K) partial NVT 30 ns | polar/NVT-runs/lipf6-sqrtK | copy data.nvt_start.lmp from NPT folder, sbatch job.sh | only if the OPLS&Pol route also fails |
+## Run queue (9 Dec)
+| Run | Folder | Status / next |
+|---|---|---|
+| Per-atom BO test | BO/tests/atom-only-BO | ready for round 0 (README "Process") |
+| OPLS&Pol + sigma x0.985 NPT 3 ns | polar/NPT-runs/full-lipf6-oplspol-sigma0.985 | to start; density vs 1.248 / 1.289 |
+| Round 0: 3 replicates (per-atom x*) + 8 Sobol, 20-box 10 ns | BO/tests/atom-only-BO (run_round0.sh here/other) | set up 9 Dec; replicate f_EC SD decides 20- vs 60-box search |
+| sqrt(K) partial NVT 30 ns | polar/NVT-runs/lipf6-sqrtK | on hold |
+Done: OPLS&Pol NPT and neat DMC; fftool neat DMC and x_EC 0.663 NVT (FINAL-*.txt in each folder).
 Local launch: `OMP_NUM_THREADS=1 mpirun -np 16 --bind-to none ~/lammps/build/lmp -sf omp -pk omp 1 -in <input>`

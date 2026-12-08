@@ -18,6 +18,7 @@ import argparse, csv, os, sys, warnings
 import numpy as np
 import MDAnalysis as mda
 from solvation_analysis import Solute
+from contacts import contact_distances, print_contacts
 
 ap = argparse.ArgumentParser()
 ap.add_argument("dump"); ap.add_argument("--data", required=True); ap.add_argument("--label", default="run")
@@ -63,6 +64,17 @@ print(f"=== {a.label} ===")
 print("cutoffs (A): " + "  ".join(f"{k} {float(v):.2f}" for k, v in solute.radii.items()))
 print("CN: " + "  ".join(f"{k} {float(cn.get(k, 0)):.3f}" for k in ("EC", "DMC", "ANION")))
 
+# --- contact distances (contacts.py): first g(r) peak and mean Li-X inside the cutoff
+anions = u.select_atoms(a.anion_sel)
+contacts = contact_distances(u, cations, {"O(EC)": ec_coord, "O(DMC)": dmc_coord, "anion": an_coord, "anion centre": anions},
+                             cutoffs={"O(EC)": solute.radii["EC"], "O(DMC)": solute.radii["DMC"],
+                                      "anion": solute.radii["ANION"], "anion centre": 4.5})
+print_contacts(contacts)
+with open(f"{a.out}/contacts.csv", "w", newline="") as f:
+    w = csv.writer(f); w.writerow(["label", "pair", "peak_A", "g_peak", "mean_A", "cutoff_A", "pairs_per_li"])
+    for k, v in contacts.items():
+        w.writerow([a.label, f"Li-{k}", v["peak_A"], v["g_peak"], v["mean_A"], v["cutoff_A"], v["n_pairs"]])
+
 # --- shell composition: fraction of Li shells with each (n_EC, n_DMC, n_ANION)
 sp = solute.speciation.speciation_fraction.copy()
 for k in ("EC", "DMC", "ANION"):
@@ -102,4 +114,4 @@ print("\nresidence time (1/e), ps: " + "  ".join(f"{k} {rt[k]:.0f}" for k in rt)
 print("residence time (exp fit), ps: " + "  ".join(f"{k} {rf[k]:.0f}" for k in rf))
 for k, v in ac.items():
     if np.min(v) > 0.1: print(f"WARNING: {k} autocorrelation never drops below 0.1 -- lengthen --window-ns")
-print(f"\nwrote {a.out}/composition.csv, pairing_classes.csv, residence.csv, autocorr.csv")
+print(f"\nwrote {a.out}/composition.csv, pairing_classes.csv, residence.csv, autocorr.csv, contacts.csv")

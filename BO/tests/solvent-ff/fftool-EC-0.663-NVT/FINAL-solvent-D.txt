@@ -1,0 +1,4 @@
+dump.prod.lammpstrj: frames 200-4000 (3801 x 5 ps = 19.00 ns), mean box L 47.38 A
+Yeh-Hummer: eta 1.52 mPa s, L 47.38 A -> shift 8.604e-11 m2/s
+  EC     N  584  D 6.4944e-10 +/- 1.63e-11 m2/s (2.5%: stat 1.6e-11, window 2.8e-12)  +YH 7.3548e-10  | fit 1-7.60 ns, log-log slope 1.008
+  DMC    N  297  D 7.1684e-10 +/- 2.68e-11 m2/s (3.7%: stat 2.5e-11, window 9.7e-12)  +YH 8.0288e-10  | fit 1-7.60 ns, log-log slope 1.012
