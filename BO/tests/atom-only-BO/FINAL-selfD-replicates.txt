@@ -1,0 +1,9 @@
+Self-D check, rep_s1-s3 (20-box, 10 ns NPT, q 0.86 r_lio 1.752 log eps -1.738 sigma_FP 3.12), 9 Dec 2026
+Skip 1 ns (start-step 500000); MSD fit 1.0-3.6 ns (1 ns - 0.4 x 9 ns); frames 2 ps; mean NPT box L 32.76 A
+YH shift +0.388e-10 m2/s (eta 4.88 mPa s, reference_data.json). D in 1e-10 m2/s. Script: scripts/selfD_check.py
+
+species   s1    s2    s3   mean  seed-SD  +YH   exp   err   YH/D
+Li      1.23  0.99  1.18   1.13   11.4%   1.52  1.76  -14%   34%
+PF6     1.80  1.86  2.03   1.90    6.3%   2.29  2.63  -13%   20%
+EC      2.27  2.39  2.68   2.45    8.6%   2.83  3.57  -21%   16%
+DMC     3.34  2.95  2.83   3.04    8.9%   3.43  4.40  -22%   13%

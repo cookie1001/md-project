@@ -45,7 +45,50 @@
   SSIP/CIP/AGG, transport, revised windows and bounds. New objective -> re-score x* from its trajectories (analysis only).
 - Box: 60-box throughout unless a combination pays off. Options: (1) staged: early rounds on 20-box, then 60-box BO
   with narrowed bounds; (2) GP on the 60 - 20 offset; (3) full multi-fidelity GP. Transport and AGG stay at 60.
+- Contact windows (9 Dec, from round 0): add Li-O and Li-F RDF peaks as target windows (already in result.json
+  "contacts"), and where possible design the parameter space so unphysical contacts are not sampled at all.
+  Round 0 lesson: per-atom sigma_FP couples Li-F to anion-solvent size; best point (p6, theta 0.15 on 20-box) sits on
+  sigma_FP 2.70 floor with Li-F peak 1.74 A (exp 2.03; old x* ~1.77 via its direct sigma_LiF 2.21).
+  Wall vs measured peak (33 peaks, 11 runs): LJ +2 kcal predicts Li-O well (+0.03, SD 0.03) but not Li-F
+  (+0.09, SD 0.07; up to +0.25 at soft large-sigma_FP walls). LJ + Coulomb pair minimum (scaled charges) + ~0.17 A
+  predicts both (SD 0.02 O / 0.05 F) -> better coordinate for a Li-F radius if one is used. Empirical calibration only.
 - Self-D from the 5 ns NPT equilibration is usable for solvent and PF6 (within ~5%); Li+ ~15% low (not yet diffusive).
+
+### Real-BO design thoughts (9 Dec, not decided)
+- **Targets:** density, CN EC/DMC, f_EC; SSIP fraction instead of CN(PF6) (wide window, only if a LiPF6 EC/DMC ~1 M
+  Raman/IR value exists); AGG vs CIP only if experiment exists. Self-D of every species. Final stage: Onsager
+  (conductivity, ionicity) as a window on finalists only, not in the GP loop (slow to converge, noisy).
+- **Contacts:** Li-O through r_LiO bounds; Li-F (and other ion-ion / ion-solvent contacts) as strong window terms
+  where the parameter space cannot exclude them. Expected Li-F window vs density tension = the evidence for an
+  F-solvent pair fix.
+- **r_LiO bound + Li-O window (both, different jobs):** bound = cheap pre-run exclusion of unphysical walls (LJ-only
+  wall predicts the Li-O peak to +0.03 A, SD 0.03); window = the measured check, graded and GP-modelled. Keep the
+  bound wider (published-set range) than the window (experiment 1.90 EC / 2.08 DMC +- tol) so the window, not a hard
+  edge, does the selecting. Li-F: window only (no parameter coordinate). Contacts pin sigma terms, not eps terms:
+  eps_Li / eps_F / solvent eps keep literature-range bounds until transport pins them.
+- **CN EC / CN DMC windows vs f_EC:** f_EC = CN_EC/(CN_EC+CN_DMC), so the windows are linked: CN windows imply an
+  f_EC range, and the effective window is the intersection (a stated window may not be the real one). Set them
+  consistently, or replace CN_EC + CN_DMC by CN_solvent(total) + f_EC (independent, no double weighting).
+- **Parameters:** Li (r_LiO, eps_Li), q, sigma_F -> eps_F -> F-solvent pair multiplier -> solvent eps scale (last;
+  breaks "solvent fixed", needs neat EC/DMC re-check). Pair corrections as multipliers with 1.0 = per-atom (nested),
+  so earlier evals stay valid training points (render_params.py would need an optional cross-term block).
+- **Solvent D:** slow only salt-free (-20 to -30%); in salt q ~0.7-0.75 brings it to exp (q 0.7: EC +13%,
+  DMC +5% +YH), so absolute D of every species can be targeted with the solvent fixed (see Dynamics).
+- **theta with many terms:** current theta = sum of (err/tol)^2 terms, so ~10 terms makes "theta < 1" much stricter.
+  Decide: pass = every term < 1 (max), or normalised sum; include sim noise in the D tolerances.
+- **Box / fidelity (leaning):** 60-box 5 ns NPT for every eval (as old BO), NVT only for promoted points. 20-box
+  saves only ~1.5x (needs 10 ns vs 5 ns for similar noise) and adds a 20->60 offset; 60-box gives better ion D.
+  20-box self-D (rep_s1-s3, FINAL-selfD-replicates.txt): seed SD 6-11%, YH = 13-34% of D -> screen only.
+- **Model: one GP per observable (composite BO)** instead of one GP on log(1+theta).
+  Each GP models a raw observable (log D, logit for fractions); at a candidate x, draw ~1000 samples from every GP,
+  push each through the theta formula -> distribution of theta -> EI (or P(theta<1)) by Monte Carlo; predicted theta
+  (mean) picks finalists. Acquisition idea is unchanged (EI on theta, kriging-believer batches); only the model
+  under it changes.
+  Why: observables are smooth where theta is kinked and spans 0.1-25; each observable gets its own noise (density
+  precise, D noisy); transport GPs can train on promoted runs only (multi-fidelity ladder without a formal MF-GP);
+  tolerances/windows/terms change without retraining; shows which observable blocks.
+  Cost: ~10 small GPs (trivial); independent GPs ignore correlations (acceptable); suggest.py model part rewritten,
+  evals/render/ingest unchanged (evals.csv must keep all raw observables).
 
 ## Cross-salt strategy (LiPF6 -> LiFSI, LiOTf)
 1. LiPF6 BO -> Li+ and q. 2. Transfer to LiFSI/LiOTf with sigma_F at CL&P; if acceptable, anion-only BO per salt.
@@ -54,8 +97,10 @@ Needed first: ion-pairing targets for FSI/OTf as CIP/AGG fractions (CN overcount
 
 ## Dynamics
 - Salt-free fftool solvent is already slow vs Uchida (20 ns NVT): neat DMC -30%, x_EC 0.663 EC -19%, DMC -21%.
-  Same as the solvent error in x* (EC -19%, DMC -17%): a solvent-FF property, ion parameters cannot fix it.
-- If D enters the objective: compare ion D relative to solvent D, or relax "solvent fixed" (discuss first).
+  In salt the charge scale fixes it: q 0.7 (non-polar/lipf6-0.7, 60-box 20 ns NVT, +YH) EC +13%, DMC +5%,
+  Li +38%, PF6 +24%; x* (q 0.86) EC -19%, DMC -17%. Solvent in salt is slowed mainly by Li binding, which q weakens.
+  So absolute solvent D can be a target with the solvent fixed; note for the report that scaled charges partly
+  compensate a slow neat solvent (-20 to -30% salt-free).
 - Handles: eps_Li (Li residence, D Li); anion-solvent eps (D anion); solvent eps scale last.
 
 ## Polarisable side-tests (polar/)
@@ -69,10 +114,20 @@ Needed first: ion-pairing targets for FSI/OTf as CIP/AGG fractions (CN overcount
   30 ns NVT on hold unless the OPLS&Pol route fails.
 - Fragment dipoles in CL&Pol are QM properties, so fftool charges + Drudes + K_LJ is a legitimate build.
 
+### Idea (9 Dec, to discuss): brute-force polar optimisation with short runs
+Very short Drude NPT runs (< 0.5 ns) as a cheap structural screen (density, CN, f_EC, contact distances).
+- For: Drude density plateaus in ~0.2 ns here; contact distances and density converge fast.
+- Against: Li shell exchange is ~ns (residence times), so CN / f_EC after 0.5 ns still remember the packed start;
+  CN PF6 needs pairing events. Expect bias + large noise on exactly the terms that discriminate.
+- Possible fixes: warm-start each point from an equilibrated neighbour (not packmol), drop the first ~0.2 ns,
+  20-box, let the GP carry the noise, confirm finalists with long runs. Test first: run one point 0.5 ns vs 3 ns
+  and compare CN/f_EC.
+
 ## For the meeting (Fri 11 Dec, 12:30)
 - Which model does the BO run on: non-polar, or full Drude (several times the cost)?
 - Full Drude density: is a sigma scale beyond 0.985 (or tuned K_LJ) acceptable?
-- Slow solvent (~20-30% salt-free): accept solvent-limited D, or allow a solvent eps scale?
+- Neat solvent is 20-30% slow salt-free but correct in salt at q ~0.7-0.75: acceptable to state as partial
+  compensation by the charge scale?
 - DMC.ff origin: OPLS-db carbonate transfer.
 
 ## Run queue (9 Dec)
