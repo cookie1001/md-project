@@ -1,0 +1,108 @@
+analyse.py: dump.prod.lammpstrj | steps 0-10000000, dump every 2500 steps (5 ps) | analysed from step 500000: 19.000 ns | dt-ps 5 | sections: core
+
+==============================================================================================================
+=== core 1/3: baseline (density, Li+ shell CN, f_EC, D +YH)
+==============================================================================================================
+RDF bins for cutoffs: 100 over 0-10 A (0.100 A/bin)
+Cutoff trough search: 1.5-4 A (fallback 3.0 A = trough NOT found)
+Using 3801/4001 frames (stride 1) from step 500000 onward (60 cations, 60 anions)
+COM displacement over run (A): 1.6754183752170606e-06
+max |COM - COM0| (A): 3.637407590224769e-06
+Li-O groups: 450 EC oxygens, 357 DMC oxygens
+Li-PF6 group: 360 anion coordinating atoms
+COM drift removal: off
+D fit window: 1.000-7.595 ns (start lag 1 ns, end = 0.4 x 19.000 ns run)
+1:   807 atoms
+2:   357 atoms
+3:  1614 atoms
+4:   714 atoms
+5:  3942 atoms
+6:   450 atoms
+7:   900 atoms
+8:    60 atoms
+9:   360 atoms
+10:    60 atoms
+
+=== Li+ first solvation shell (solvation_analysis) ===
+     DMC: cutoff 2.85 A (carbonyl O)
+CN(DMC)@2.85A: 1.1153e+00  (exp 1.1200e+00, -0.42%)
+      EC: cutoff 2.75 A (carbonyl O)
+CN(EC)@2.75A: 2.6499e+00  (exp 2.6600e+00, -0.38%)
+     PF6: cutoff 2.35 A (anion coordinating atoms)
+CN(PF6)@2.35A: 2.7159e-01
+   total: N = 4.037
+EC fraction in shell [coordinating atoms] = EC/(EC+DMC); cutoffs EC 2.75 A, DMC 2.85 A; bulk x_EC = 0.558, enrichment 1.26x
+ f_EC(shell): 7.0378e-01  (exp 7.0370e-01, +0.01%)
+              abs diff vs exp-derived: +0.000
+
+=== Li+ contact distances (first g(r) peak; mean Li-X inside cutoff) ===
+  Li-O(EC)         peak 1.811 A (g 60.9)   mean 1.881 A   cutoff 2.75 A   pairs/Li 2.65
+  Li-O(DMC)        peak 1.837 A (g 32.0)   mean 1.898 A   cutoff 2.85 A   pairs/Li 1.12
+  Li-PF6 contact   peak 1.693 A (g 7.6)   mean 1.820 A   cutoff 2.35 A   pairs/Li 0.29
+  Li-PF6 centre    peak 3.221 A (g 9.5)   mean 3.322 A   cutoff 4.50 A   pairs/Li 0.32
+  (exp: Li-O(EC) 1.90, Li-O(DMC) 2.08, Li-F(PF6) 2.03 A; AIMD Li-O ~1.9 A)
+RDF/cutoff plots saved to msd_rdf_<solvent>.png
+
+=== dump.prod.lammpstrj | salt=PF6 | drift removal=off ===
+     density: 1.2862e+00 g/cm3  (exp 1.2890e+00 g/cm3, -0.22%)
+   D(cation): 1.7093e-10 m2/s  (exp 1.7600e-10 m2/s, -2.88%)
+D(cation) +YH: 1.9790e-10 m2/s  (exp 1.7600e-10 m2/s, +12.44%)
+    D(anion): 2.6251e-10 m2/s  (exp 2.6300e-10 m2/s, -0.19%)
+D(anion) +YH: 2.8947e-10 m2/s  (exp 2.6300e-10 m2/s, +10.06%)
+       D(EC): 3.2510e-10 m2/s  (exp 3.5700e-10 m2/s, -8.94%)
+   D(EC) +YH: 3.5206e-10 m2/s  (exp 3.5700e-10 m2/s, -1.38%)
+      D(DMC): 4.1329e-10 m2/s  (exp 4.4000e-10 m2/s, -6.07%)
+  D(DMC) +YH: 4.4025e-10 m2/s  (exp 4.4000e-10 m2/s, +0.06%)
+
+Yeh-Hummer: T = 298.15 K, eta = 4.880 mPa s, L = 47.09 A (NVT box), shift = +2.696e-11 m2/s (same for every species)
+
+MSD plot saved to msd.png
+
+==============================================================================================================
+=== core 2/3: shell_analysis (shell composition, pairing classes, residence)
+==============================================================================================================
+$ /home/michael/md-project/analysis-scripts/shell_analysis.py dump.prod.lammpstrj --data data.nvt_start.lmp --cation-sel "type 10" --anion-sel "type 8" --ec-sel "type 7" --dmc-sel "type 4" --anion-coord-sel "type 9" --o-sel "type 2 or type 6" --start-step 500000 --stride 1 --label r0_p6 --window-ns 20.0 --timestep-fs 2.0 --cutoff-max 4.0 --out shell
+frames 200-4001 (stride 1) -> 3801 frames x 5 ps
+=== r0_p6 ===
+cutoffs (A): EC 2.66  DMC 2.51  ANION 2.34
+CN: EC 2.642  DMC 1.098  ANION 0.271
+
+=== Li+ contact distances (first g(r) peak; mean Li-X inside cutoff) ===
+  Li-O(EC)         peak 1.811 A (g 60.9)   mean 1.879 A   cutoff 2.66 A   pairs/Li 2.64
+  Li-O(DMC)        peak 1.837 A (g 32.0)   mean 1.886 A   cutoff 2.51 A   pairs/Li 1.10
+  Li-anion         peak 1.693 A (g 7.6)   mean 1.817 A   cutoff 2.34 A   pairs/Li 0.29
+  Li-anion centre  peak 3.221 A (g 9.5)   mean 3.322 A   cutoff 4.50 A   pairs/Li 0.32
+  (exp: Li-O(EC) 1.90, Li-O(DMC) 2.08, Li-F(PF6) 2.03 A; AIMD Li-O ~1.9 A)
+
+most common shells (EC, DMC, anion): fraction
+  (3, 1, 0)  0.341
+  (2, 2, 0)  0.173
+  (4, 0, 0)  0.147
+  (2, 1, 1)  0.102
+  (1, 2, 1)  0.053
+  (3, 0, 1)  0.049
+  (1, 3, 0)  0.023
+  (2, 1, 0)  0.016
+
+pairing classes: no anion (SSIP) 0.747  one anion (CIP) 0.235  2+ anions (AGG) 0.018
+
+residence time (1/e), ps: ANION 255  DMC 340  EC 510
+residence time (exp fit), ps: ANION 371  DMC 388  EC 584
+
+wrote shell/composition.csv, pairing_classes.csv, residence.csv, autocorr.csv, contacts.csv
+
+==============================================================================================================
+=== core 3/3: msd_bootstrap (D uncertainty)
+==============================================================================================================
+$ /home/michael/md-project/analysis-scripts/msd_bootstrap.py dump.prod.lammpstrj --data data.nvt_start.lmp --cation-sel "type 10" --anion-sel "type 8" --ec-sel "type 7" --dmc-sel "type 4" --start-step 500000 --stride 1 --start-lag 1.0 --end-lag-frac 0.4 --dt-ps 5.0 --n-boot 5000 --json boot.json --out boot.png
+Using 3801/4001 frames (stride 1) from step 500000 onward (60 cations, 60 anions)
+
+=== dump.prod.lammpstrj | bootstrap over particles (B=5000) + window grid | window 1 ns - 0.4 x curve ===
+            N    D / m2/s    stat sd    (%)    syst sd    (%)   total sd    (%)   ci95 (stat)
+  cation   60  1.7093e-10   1.32e-11    7.8   3.50e-12    2.1   1.37e-11    8.0   [1.462e-10, 1.984e-10]
+   anion   60  2.6251e-10   1.89e-11    7.2   9.21e-12    3.5   2.10e-11    8.0   [2.263e-10, 2.994e-10]
+      EC  900  3.2510e-10   6.82e-12    2.1   3.12e-12    1.0   7.50e-12    2.3   [3.124e-10, 3.388e-10]
+     DMC  714  4.1329e-10   8.81e-12    2.1   2.90e-12    0.7   9.27e-12    2.2   [3.961e-10, 4.303e-10]
+fit window 1.000-7.595 ns; systematic grid: 9 windows (start 0.5, 1, 1.5 ns x end 0.3, 0.4, 0.5)
+Results written to boot.json
+Bootstrap histograms saved to boot.png

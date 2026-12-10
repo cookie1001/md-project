@@ -6,7 +6,7 @@
   Caveat: the DMC is a transfer of the OPLS carbonate block (methyl charge by neutrality), not a published set.
   Evidence: `tests/solvent-ff/solvent-ff-results.xlsx`.
 - **Per-atom LJ preferred, pair-specific only if needed** (supervisor 7 Dec: accuracy for this system > transferability).
-  x* rewritten per-atom (sigma_Li x0.7325) keeps its structure (theta 0.85). Evidence: `tests/old-BO/old-BO-results.xlsx`.
+  x* with per-atom Li (sigma_Li x0.7325) but its F-solvent x0.952 scale kept: theta 0.85. Evidence: `tests/old-BO/old-BO-results.xlsx`.
 - **Transferability claim** = within this base FF (OPLS-db solvents + CL&P ions). Corrections do not transfer across
   solvent charge sets (x* on LigParGen solvents: f_EC 0.09).
 - **Supervisor prefers a full Drude model with density fixed** (sigma x0.985 acceptable) over the non-polar model.
@@ -40,6 +40,29 @@
   Before calling a fail, check bounds: optimum on a bound -> widen and continue.
 - **Next:** pass -> per-atom model; fail -> s_anion, then pair-specific, each with the improved flow.
 
+### Result (11 Dec): pass, with caveats
+Rounds 0-1 (20-box), then the 4 best on the 60-box: 5 ns NPT (theta) + 20 ns NVT (D +YH vs exp). One seed each.
+| Point | q | r_LiO | log eps_Li | theta 20 / 60 | D Li | D PF6 | D EC | D DMC | f_EC | CN PF6 | SSIP | Li-F peak |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| r0_p6 (best overall) | 0.747 | 1.807 | -2.10 | 0.15 / 0.53 | +12% | +10% | -1% | 0% | 0.704 | 0.27 | 75% | 1.69 |
+| r1_p8 | 0.705 | 1.713 | -1.18 | 0.19 / 0.70 | +11% | +9% | -5% | -4% | 0.703 | 0.13 | 87% | 1.64 |
+| r1_p1 | 0.756 | 1.703 | -3.18 | 0.44 / 0.27 | +12% | -9% | -7% | -5% | 0.719 | 0.30 | 72% | 1.60 |
+| r1_p6 | 0.747 | 1.739 | -2.36 | 0.30 / 0.62 | NVT running | | | | | | | |
+| x* (r9_m3, 5 x 100 ns NVT) | 0.86 | 1.75 | - | - / 0.02-0.32 (3 seeds) | -10% | -23% | -19% | -17% | 0.710 | 0.20 | 81% | 1.74 |
+
+f_EC, CN PF6, SSIP and Li-F are from the NVT. Statistical error on D: ions 8-9%, solvent 2%.
+- Structure-only fit gives all D within ~12% of exp; q lands at 0.70-0.76 (x* 0.86).
+- The D gain is not shown to come from per-atom LJ itself: much of it is the lower q. x* terms at q 0.78 already give
+  Li -7%, PF6 0%, EC -12%, DMC -13%, but CN PF6 0.08 (below window). Per-atom keeps pairing in range at low q.
+- Conductivity not run. Nernst-Einstein estimate from these D and q (q^2 D): r0_p6 ~9.7, x* 9.5 mS/cm, i.e. no gain
+  expected from faster ions alone, because the lower q^2 cancels it.
+- Caveats: sigma_FP on its 2.70 floor (below published 3.0-3.12); contacts short (Li-F 1.60-1.69 vs exp 2.03;
+  r0_p6 Li-O 1.81 EC / 1.84 DMC vs 1.90 / 2.08).
+- eps_Li: no visible effect on structure or D Li (1.95-1.98e-10 over two decades of eps). EC residence 940 / 800 /
+  510 ps follows r_LiO 1.70 / 1.71 / 1.81 rather than eps. Three points with q also varying: not a clean eps test.
+- 20-box -> 60-box: density within 0.06%, f_EC within 0.02; theta ranking changes, so the four are tied on structure.
+- Files: tests/atom-only-BO/finals (result.json; FINAL-selfD-NPT.txt; <point>/NVT/FINAL-analyse.txt).
+
 ## Real BO (after the test)
 - Improved flow: contact distances (exp Li-O(EC) 1.90, Li-O(DMC) 2.08, Li-F 2.03 A; x* is 0.15 / 0.3 A short),
   SSIP/CIP/AGG, transport, revised windows and bounds. New objective -> re-score x* from its trajectories (analysis only).
@@ -48,11 +71,13 @@
 - Contact windows (9 Dec, from round 0): add Li-O and Li-F RDF peaks as target windows (already in result.json
   "contacts"), and where possible design the parameter space so unphysical contacts are not sampled at all.
   Round 0 lesson: per-atom sigma_FP couples Li-F to anion-solvent size; best point (p6, theta 0.15 on 20-box) sits on
-  sigma_FP 2.70 floor with Li-F peak 1.74 A (exp 2.03; old x* ~1.77 via its direct sigma_LiF 2.21).
+  sigma_FP 2.70 floor with Li-F peak 1.74 A (exp 2.03; x* measured 1.74 via its direct sigma_LiF 2.21).
   Wall vs measured peak (33 peaks, 11 runs): LJ +2 kcal predicts Li-O well (+0.03, SD 0.03) but not Li-F
   (+0.09, SD 0.07; up to +0.25 at soft large-sigma_FP walls). LJ + Coulomb pair minimum (scaled charges) + ~0.17 A
   predicts both (SD 0.02 O / 0.05 F) -> better coordinate for a Li-F radius if one is used. Empirical calibration only.
-- Self-D from the 5 ns NPT equilibration is usable for solvent and PF6 (within ~5%); Li+ ~15% low (not yet diffusive).
+  Round-1 check: offset 0.15 (O) and 0.12 (F), so +0.17 overestimates short Li-F contacts by ~0.05 A.
+- Self-D from the 5 ns 60-box NPT is a usable screen. Solvent and PF6 within ~4% of NVT (x* 5-seed mean, and the
+  finals). Li: x* 5-seed mean -15%; finals +2 / +13 / -9%.
 
 ### Real-BO design thoughts (9 Dec, not decided)
 - **Targets:** density, CN EC/DMC, f_EC; SSIP fraction instead of CN(PF6) (wide window, only if a LiPF6 EC/DMC ~1 M
@@ -72,6 +97,9 @@
 - **Parameters:** Li (r_LiO, eps_Li), q, sigma_F -> eps_F -> F-solvent pair multiplier -> solvent eps scale (last;
   breaks "solvent fixed", needs neat EC/DMC re-check). Pair corrections as multipliers with 1.0 = per-atom (nested),
   so earlier evals stay valid training points (render_params.py would need an optional cross-term block).
+- **Keep eps_Li free in the final BO (Michael, 11 Dec),** although the per-atom test shows no effect on structure or
+  D Li: published eps_Li spans ~4 decades, so it needs investigating, and the final BO adds targets that may restrict
+  it (ionicity, conductivity, pairing, contact windows). If it is still flat there, that is itself a result.
 - **Solvent D:** slow only salt-free (-20 to -30%); in salt q ~0.7-0.75 brings it to exp (q 0.7: EC +13%,
   DMC +5% +YH), so absolute D of every species can be targeted with the solvent fixed (see Dynamics).
 - **theta with many terms:** current theta = sum of (err/tol)^2 terms, so ~10 terms makes "theta < 1" much stricter.
@@ -101,7 +129,8 @@ Needed first: ion-pairing targets for FSI/OTf as CIP/AGG fractions (CN overcount
   Li +38%, PF6 +24%; x* (q 0.86) EC -19%, DMC -17%. Solvent in salt is slowed mainly by Li binding, which q weakens.
   So absolute solvent D can be a target with the solvent fixed; note for the report that scaled charges partly
   compensate a slow neat solvent (-20 to -30% salt-free).
-- Handles: eps_Li (Li residence, D Li); anion-solvent eps (D anion); solvent eps scale last.
+- Handles: q is the only one shown to move D (x* 0.86 -> 0.78: PF6 -23 -> 0%, EC -19 -> -12%). r_LiO seems to change EC
+  residence but not D Li; eps_Li no effect seen. Untested: anion-solvent eps (D anion), solvent eps scale (last).
 
 ## Polarisable side-tests (polar/)
 - CL&Pol-style full Drude (fftool solvent): density -6.5%; sigma x0.985 -> -3.9%.
@@ -130,12 +159,12 @@ Very short Drude NPT runs (< 0.5 ns) as a cheap structural screen (density, CN, 
   compensation by the charge scale?
 - DMC.ff origin: OPLS-db carbonate transfer.
 
-## Run queue (9 Dec)
+## Run queue (11 Dec)
 | Run | Folder | Status / next |
 |---|---|---|
-| Per-atom BO test | BO/tests/atom-only-BO | ready for round 0 (README "Process") |
-| OPLS&Pol + sigma x0.985 NPT 3 ns | polar/NPT-runs/full-lipf6-oplspol-sigma0.985 | to start; density vs 1.248 / 1.289 |
-| Round 0: 3 replicates (per-atom x*) + 8 Sobol, 20-box 10 ns | BO/tests/atom-only-BO (run_round0.sh here/other) | set up 9 Dec; replicate f_EC SD decides 20- vs 60-box search |
+| Per-atom BO test | BO/tests/atom-only-BO | rounds 0-1 and 60-box finals done: pass (see Result) |
+| NVT 20 ns, r1_p6 (last of 4) | BO/tests/atom-only-BO/finals/r1_p6/NVT | running |
+| OPLS&Pol + sigma x0.985 NPT 3 ns | polar/NPT-runs/full-lipf6-oplspol-sigma0.985 | running on the other PC; density vs 1.248 / 1.289 |
 | sqrt(K) partial NVT 30 ns | polar/NVT-runs/lipf6-sqrtK | on hold |
 Done: OPLS&Pol NPT and neat DMC; fftool neat DMC and x_EC 0.663 NVT (FINAL-*.txt in each folder).
 Local launch: `OMP_NUM_THREADS=1 mpirun -np 16 --bind-to none ~/lammps/build/lmp -sf omp -pk omp 1 -in <input>`
