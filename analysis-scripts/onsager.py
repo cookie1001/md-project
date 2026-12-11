@@ -13,6 +13,9 @@ and it makes the conductivity formula sigma = e^2 (q_i q_j L_ij) work out with a
 
 Everything is in the frame of the whole system's centre of mass (barycentric frame), which is the frame the Onsager
 formulas assume. The system COM is computed every frame from ALL atoms with their masses.
+--frame solvent instead uses the COM of all non-ion atoms (solvent-fixed frame), the frame in which Shao & Zhang
+(J. Chem. Phys. 158, 161104, 2023) derive rho+ (their Eq. 14 is algebraically the rho+ below). The "COM drift" reported is
+then the solvent COM drift. Default stays barycentric (the more common choice in the literature).
 
     python onsager.py s1/dump.prod.lammpstrj s2/dump.prod.lammpstrj ... \
         --data s1/data.nvt_start.lmp --cation-sel "type 10" --anion-sel "type 8" --start-step 0 --out onsager
@@ -36,7 +39,17 @@ Definitions, with X_i(t) = sum over ions of species i of r(t) - N_i * R_com(t):
   t+ (D-based)= D+ / (D+ + D-)        (ignores correlations; for comparison with NMR-style estimates)
   Distinct parts: L_ii(distinct) = L_ii - N_i * 6 D_i / (6 kB T V)  (correlations between DIFFERENT ions of a species)
 Self-diffusion is fitted over the SAME window as the collective curves by default, so that ionicity and the distinct
-parts are not mixing fit windows. No Yeh-Hummer correction is applied to anything here.
+parts are not mixing fit windows. No Yeh-Hummer correction is applied unless --yh-eta is given.
+
+--yh-eta <viscosity, Pa s> additionally reports the Yeh-Hummer-corrected values of the quantities built from SELF-diffusion:
+  D_yh        = D + xi kB T / (6 pi eta L),  xi = 2.837297, L = V^(1/3)      (Yeh & Hummer, J. Phys. Chem. B 108, 15873 (2004))
+  sigma_NE_yh, ionicity_yh = sigma / sigma_NE_yh, t_plus_D_yh
+Collective quantities (sigma, L_ij, t+ Onsager, rho+) are left as they are: total conductivity is essentially box-size
+independent (like/unlike-charge hydrodynamic terms cancel; Diddens & Heuer 2023, arXiv 2302.10330), and the
+individual L_ij's finite-size behaviour is not a plain YH shift. So the distinct parts are also left uncorrected
+(correcting only their self part would mix a corrected and an uncorrected term).
+eta should be the MODEL's viscosity; the experimental value is a fair stand-in only if the model's dynamics are close
+to experiment. The _yh columns are appended after "frame", so existing CSV columns keep their positions.
 
 Summary: per-run mean +- standard error, and for the ratios (ionicity, t+, rho+) also the ratio of the run-averaged
 slopes +- jackknife standard error. The ratio-of-means value is the better estimate: per-run ratios divide by a noisy
@@ -65,6 +78,14 @@ ap.add_argument("--fit-end-ns", type=float, default=10.0, help="collective MSDs 
 ap.add_argument("--self-fit-end-ns", type=float, default=None, help="self-diffusion fit end (default: same as the collective fit)")
 ap.add_argument("--smooth-ps", type=float, default=250.0, help="moving-average width for the running-slope plots")
 ap.add_argument("--no-plots", action="store_true")
+ap.add_argument("--frame", choices=("barycentric", "solvent"), default="barycentric",
+                help="reference frame for ALL displacements: barycentric = whole-system centre of mass (default, standard); "
+                     "solvent = centre of mass of every atom NOT in a cation/anion molecule (solvent-fixed frame, as in "
+                     "Shao & Zhang, J. Chem. Phys. 158, 161104 (2023) for rho+). Conductivity is frame-independent; "
+                     "L_ij, t+ and rho+ are not.")
+ap.add_argument("--yh-eta", type=float, default=None,
+                help="viscosity (Pa s) for Yeh-Hummer-corrected self-D, sigma_NE, ionicity and D-based t+ (extra _yh columns); "
+                     "off by default. Collective quantities are never corrected (see docstring)")
 ap.add_argument("--out", default="onsager")
 a = ap.parse_args()
 if len(a.data) not in (1, len(a.dumps)): sys.exit("--data: give one file, or one per dump")
@@ -111,7 +132,18 @@ def derived(scc, saa, sca, Dc, Da, V, Nc, Na, qc, qa):
                 sigma_NE_mS_cm=sigma_ne * 10, ionicity=sigma / sigma_ne,
                 t_plus_onsager=(spp + spm) / tot, rho_plus=(spp * smm - spm**2) / (smm * tot), t_plus_D=Dc / (Dc + Da),
                 L_pp=Lpp, L_mm=Lmm, L_pm=Lpm,
-                L_pp_distinct=pre * (scc - Nc * 6 * Dc), L_mm_distinct=pre * (saa - Na * 6 * Da))
+                L_pp_distinct=pre * (scc - Nc * 6 * Dc), L_mm_distinct=pre * (saa - Na * 6 * Da), **yh_terms(sigma, Dc, Da, V, Nc, Na, qc, qa))
+
+
+YH_KEYS = ["yh_shift", "D_cation_yh", "D_anion_yh", "sigma_NE_yh_mS_cm", "ionicity_yh", "t_plus_D_yh"]
+def yh_terms(sigma, Dc, Da, V, Nc, Na, qc, qa):
+    """Yeh-Hummer-corrected self-D and the quantities built from it (only with --yh-eta)."""
+    if a.yh_eta is None: return {}
+    sh = KB * a.T * 2.837297 / (6 * np.pi * a.yh_eta * V ** (1 / 3))
+    Dcy, Day = Dc + sh, Da + sh
+    ne = E**2 / (KB * a.T * V) * (Nc * qc**2 * Dcy + Na * qa**2 * Day)
+    return dict(yh_shift=sh, D_cation_yh=Dcy, D_anion_yh=Day, sigma_NE_yh_mS_cm=ne * 10, ionicity_yh=sigma / ne,
+                t_plus_D_yh=Dcy / (Dcy + Day))
 
 
 # ---------------------------------------------------------------- input checks
@@ -157,10 +189,16 @@ def run_one(dump, data):
     step0 = u.trajectory[0].data["step"]; dstep = u.trajectory[1].data["step"] - step0
     dt_ps = dstep * a.timestep_fs / 1000 * a.stride
     f0 = max(0, -(-(a.start_step - step0) // dstep))
-    m = u.atoms.masses; M = m.sum(); Nc, Na = len(cat), len(an)
+    Nc, Na = len(cat), len(an)
+    if a.frame == "solvent":   # frame atoms = everything outside the ions' own molecules
+        ref = u.atoms - cat.residues.atoms - an.residues.atoms
+        if len(ref) == 0: sys.exit("--frame solvent: no non-ion atoms found")
+    else:
+        ref = u.atoms
+    m = ref.masses; M = m.sum()
     Xc, Xa, Rc, Ra, com, vol = [], [], [], [], [], []
     for ts in u.trajectory[f0::a.stride]:
-        R = (u.atoms.positions * m[:, None]).sum(0) / M
+        R = (ref.positions * m[:, None]).sum(0) / M
         pc, pa = cat.positions, an.positions
         Xc.append(pc.sum(0) - Nc * R); Xa.append(pa.sum(0) - Na * R)
         Rc.append(pc - R); Ra.append(pa - R); com.append(R); vol.append(np.prod(ts.dimensions[:3]))
@@ -178,8 +216,11 @@ def run_one(dump, data):
     raw = dict(scc=fits["pp"][0], saa=fits["mm"][0], sca=fits["pm"][0], Dc=Dc, Da=Da, V=V, Nc=Nc, Na=Na, qc=q_c, qa=q_a)
 
     drift = np.linalg.norm(com - com[0], axis=1)
-    res = dict(n_frames=n, dt_ps=dt_ps, length_ns=L_ns, q_cation=q_c, q_anion=q_a, V_nm3=V * 1e27, **derived(**raw),
+    der = derived(**raw); yh = {k: der.pop(k) for k in YH_KEYS if k in der}
+    res = dict(n_frames=n, dt_ps=dt_ps, length_ns=L_ns, q_cation=q_c, q_anion=q_a, V_nm3=V * 1e27, **der,
                com_drift_max_A=float(drift.max()), fit_ns=f"{a.fit_start_ns}-{s_end:g}", self_fit_ns=f"{a.fit_start_ns}-{d_end:g}")
+    res["frame"] = a.frame                          # after the original columns, so existing CSV columns keep their positions
+    res.update(yh)                                  # --yh-eta columns last
     curves = dict(t=t, Zpp=Zcc, Zmm=Zaa, Zpm=Zca, self_c=self_c, self_a=self_a)
     return res, raw, curves, fits, (s_end, d_end)
 
@@ -261,6 +302,7 @@ def make_tags(paths):
     return [f"{tg}_{i}" if tags.count(tg) > 1 else tg for i, tg in enumerate(tags)]
 
 
+print(f"Reference frame: {a.frame}" + ("  (solvent-fixed: COM of all non-ion atoms)" if a.frame == "solvent" else "  (whole-system COM)"))
 tags = make_tags(a.dumps); rows, raws = [], []
 for i, (d, tag) in enumerate(zip(a.dumps, tags)):
     data = a.data[0] if len(a.data) == 1 else a.data[i]
@@ -268,7 +310,9 @@ for i, (d, tag) in enumerate(zip(a.dumps, tags)):
     r, raw, curves, fits, windows = run_one(d, data); rows.append(r); raws.append(raw)
     print(f"    {r['n_frames']} frames x {r['dt_ps']:g} ps = {r['length_ns']:.1f} ns | q+ {r['q_cation']:+.3f} q- {r['q_anion']:+.3f}"
           f" | sigma {r['sigma_mS_cm']:.2f} mS/cm | ionicity {r['ionicity']:.3f} | t+ {r['t_plus_onsager']:.3f}"
-          f" | rho+ {r['rho_plus']:.3f} | COM drift max {r['com_drift_max_A']:.2g} A")
+          f" | rho+ {r['rho_plus']:.3f} | COM drift max {r['com_drift_max_A']:.2g} A"
+          + (f"\n    Yeh-Hummer (eta {a.yh_eta:g} Pa s, +{r['yh_shift'] * 1e10:.3f}e-10 m2/s): ionicity {r['ionicity_yh']:.3f}"
+             f" | t+ (D) {r['t_plus_D_yh']:.3f}" if a.yh_eta is not None else ""))
     with open(f"{a.out}/curves_{tag}.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["lag_ps", "Z_pp", "Z_mm", "Z_pm", "msd_self_cation", "msd_self_anion"])
         for row in zip(*(curves[k] for k in ("t", "Zpp", "Zmm", "Zpm", "self_c", "self_a"))):
@@ -290,6 +334,7 @@ else: pooled = {k: (full[k], np.nan) for k in full}
 
 show = ["D_cation", "D_anion", "sigma_mS_cm", "sigma_full_charge_mS_cm", "sigma_NE_mS_cm", "ionicity",
         "t_plus_onsager", "rho_plus", "t_plus_D", "L_pp", "L_mm", "L_pm", "L_pp_distinct", "L_mm_distinct"]
+if a.yh_eta is not None: show += YH_KEYS
 print(f"\n=== {n} run(s) ===")
 print(f"{'quantity':26s} {'mean of runs':>13s} {'+- se':>9s}   {'pooled':>11s} {'+- jackknife se':>15s}")
 with open(f"{a.out}/onsager_summary.csv", "w", newline="") as f:
@@ -304,4 +349,6 @@ print(f"\nFit windows: collective {rows[0]['fit_ns']} ns, self-diffusion {rows[0
 print("Quote the 'pooled' column for ionicity, t+ and rho+ (ratio of averaged slopes, not average of noisy ratios).")
 print("L_ij = slope/(6 kB T V) in SI units, summed over ions (not per mole).")
 print("sigma uses the charges in --data; sigma_full_charge uses +-1 with the same dynamics.")
+print(f"Yeh-Hummer: " + (f"_yh rows use eta {a.yh_eta:g} Pa s (self-D based quantities only; sigma, t+ Onsager, rho+ uncorrected)."
+                         if a.yh_eta is not None else "not applied (--yh-eta not given)."))
 print(f"Outputs in {a.out}/: onsager_runs.csv, onsager_summary.csv, curves_*.csv" + ("" if a.no_plots else ", diag_*.png, summary.png"))

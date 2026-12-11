@@ -1,0 +1,19 @@
+# Green-Kubo shear viscosity, RECORDED ONLY (not a BO target). Included by in.lmp (pass 2) and in_ext.lmp (pass 3).
+# Follows Maginn et al., LiveCoMS 1, 6324 (2019) / Zhang, Otani, Maginn, JCTC 11, 3537 (2015), "time decomposition":
+#   - pressure tensor sampled every 5 steps (10 fs; guide: 5-10 fs)
+#   - 5 shear components averaged: pxy, pxz, pyz, (pxx-pyy)/2, (pyy-pzz)/2
+#   - correlation up to 50000 samples = 500 ps (plateau expected at a few hundred ps for ~5 mPa s)
+#   - one INDEPENDENT correlation per 2 ns block ("ave one"; guide: block >= 10x plateau time):
+#     pass 2 (0-20 ns) -> 10 blocks, pass 3 (20-100 ns) -> 40 more blocks. Each block is appended to ${GK_FILE}.
+# scripts/gk.py averages the blocks' running integrals, takes their spread as sigma(t), cuts off where sigma = 0.4 eta,
+# fits a double exponential (weights 1/t^b) and extrapolates; plot visc_gk_*.png.
+# Needs: variable TK and variable GK_FILE defined before the include.
+variable GK_s index 5                 # sample every 5 steps (10 fs)
+variable GK_p index 50000             # correlation length: 50000 samples = 500 ps
+variable GK_n index 1000000           # block length: 1,000,000 steps = 2 ns (one correlation written per block)
+variable pxy equal pxy
+variable pxz equal pxz
+variable pyz equal pyz
+variable nxy equal 0.5*(pxx-pyy)
+variable nyz equal 0.5*(pyy-pzz)
+fix GK all ave/correlate ${GK_s} ${GK_p} ${GK_n} v_pxy v_pxz v_pyz v_nxy v_nyz type auto file ${GK_FILE} ave one

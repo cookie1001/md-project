@@ -1,0 +1,19 @@
+Anion-scale test, 11 Dec 2026. Analysed with BO/lipf6/scripts/analyse_run.py --stage 1 (skip 1 ns, MSD fit 1.0-1.6 ns, YH corrected).
+Both: 60-box, 5 ns NPT, seed 1, same inputs; only difference P sigma 3.74 -> 3.2365 (x0.8654, as F).
+
+                     finals/r1_p6   r1_p6_Pscaled   diff
+density              1.2872         1.2855          -0.13%
+f_EC                 0.727          0.715           -0.012
+CN solvent total     3.722          3.735           +0.01
+1-SSIP               0.254          0.221           -0.033
+Li-O(EC) / (DMC)     1.759/1.770    1.761/1.754     ~0
+Li-F                 1.646          1.635           -0.011
+Li-P                 3.105          3.116           +0.011
+D Li   (1e-10 m2/s)  2.08           2.13            +3%
+D PF6                2.34           2.84            +21%
+D EC                 3.21           3.85            +20%
+D DMC                4.34           4.45            +2%
+
+Structure: no meaningful change (all within pass-1 noise). Dynamics: PF6 and EC faster by ~20%, single seed each,
+5 ns NPT (pass-1 noise ions 11%, solvent ~4.5%): EC difference is large for noise, PF6 ~2 sigma. Not conclusive.
+Pass-1 vs pass-2 check on 4 finals (D_li +13, +18, -9, +2 %): no consistent NPT bias, spread matches 11% pass-1 noise.

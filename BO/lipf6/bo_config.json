@@ -1,0 +1,348 @@
+{
+ "_status": "v1.3 12 Dec 2026 -- final LiPF6 BO config, agreed with Michael (targets, stages, bounds, scoring). Stopping and escalation are manual decisions.",
+ "_note": "Final LiPF6 BO (non-polar, per-atom ions, solvent fixed). Every target: value, uncertainty split into exp + sim noise, source. Scoring = rev4 form (nonpolar-BO/scripts/bo_objective.py). 'tol' terms: t = ((x - value)/value/tol_rel)^2, tol_rel = sqrt(exp_unc_rel^2 + sim_noise_rel^2), with sim noise from the runs that score the term; per-stage values (dict pass1/pass2) only where the stage changes the number (the four D's), else a single value. 'window' terms: P(x) = ((x - lit)/w_lit)^2 + (max(0, lo - x, x - hi)/w_box)^2, i.e. a weak pull to the literature value plus a soft box. One GP per raw observable; theta computed from the GP predictions. System: 60 LiPF6 + 450 EC + 357 DMC = 1.0 M LiPF6 in EC:DMC 1:1 v/v, x_EC 0.558, 0.84 mol/kg, 298.15 K.",
+ "_refs": {
+  "mdref": "MD_reference.pdf (SI: Tables S1, S6, S12, S13, S14): 1.0 M LiPF6 in EC:DMC 1:1 v/v, 298 K. Same composition and concentration as our box.",
+  "uchida2021": "Uchida & Kiyobayashi, PCCP 2021, 23, 10875 + ESI Tables S II-S VII. 1.0 mol/kg (~15-20% more salt than our box), EC fraction series; interpolated linearly to x_EC 0.5576 between 0.476 and 0.569.",
+  "morita1998": "Morita et al., J. Chem. Soc. Faraday Trans. 1998, 94, 3451, Table 2. Raman, LiPF6 in EC+DMC 50:50 v/v, 1.0 M: solvation number EC 3.0, DMC 1.1.",
+  "berhaut2019": "Berhaut et al., RSC Adv. 2019, 9, 4599. 1 M LiPF6 in EC/DMC 50/50 WT% (slightly more DMC than ours), 25 C: conductivity 11.4 mS/cm (Table 4); dissociation alpha_D 0.66 Walden / 0.49 Nernst-Einstein (Fig. 10), mostly solvent-separated pairs.",
+  "seo2015": "Seo et al., J. Phys. Chem. C 2015, 119, 14038. FTIR, LiPF6 in EC-DMC 1:1 v/v: solvent-separated pairs predominate below ~1.2 M, contact pairs above ~2 M (qualitative).",
+  "ju2025": "Ju et al., Digital Discovery 2025 (SevenNet MLIP, SIMULATION): 1 mol/kg LiPF6 EC/DMC x_EC ~0.56, free-cation fraction 0.73 +- 0.08 (main text Fig. 5b); SI Fig. S7 DFT Li-O(carbonyl) peak ~1.95-2.0 A.",
+  "ong2015": "Ong et al., J. Phys. Chem. B 2015, 119, 1535 (AIMD, 1 LiPF6 in 63 EC): Li-O(carbonyl) peak ~1.9 A; earlier classical and FPMD 1.7-2.0 A.",
+  "kameda2016": "Kameda et al., J. Mol. Liq. 2016, 217, 17. Neutron 6Li/7Li, 9.6 mol% LiPF6 in DMC: ~3 DMC + ~1 PF6 per Li, Li-O(DMC) 2.08 +- 0.02 A, Li-F 2.03 +- 0.06 A.",
+  "kameda2007": "Kameda et al., J. Phys. Chem. B 2007, 111, 6104. Neutron, 10 mol% LiPF6 in PC: 4.5 PC, Li-O 2.04 +- 0.01 A, no PF6 in the first shell.",
+  "maeda2017": "Maeda, Kameda et al., J. Phys. Chem. B 2017, 121, 10979. Neutron, 10 mol% LiTFSA (not LiPF6) in EC: ~4 EC, Li-O(EC) 1.90 +- 0.01 A, Li-O=C 141 deg.",
+  "x_star_replicates": "Our sim noise: x* (r9_m3) 5 x 100 ns NVT (results.xlsx) and 3 x 5 ns NPT seeds; per-atom finals 20 ns NVT bootstrap (BO/tests/atom-only-BO/finals).",
+  "pesko2018": "Pesko et al., J. Electrochem. Soc. 2018, 165, A3014. PEO/LiTFSI, 90 C: potentiostatic rho+ vs Newman t+ differ strongly in concentrated electrolytes; rho+ sensitive to interfacial resistance. Method context only."
+ },
+ "pf6": {
+  "targets": {
+   "density": {
+    "type": "tol",
+    "value": 1.289,
+    "unit": "g/cm3",
+    "exp_unc_rel": 0.005,
+    "sim_noise_rel": 0.0001,
+    "tol_rel": 0.005,
+    "src": "mdref Table S13",
+    "note": "exp_unc 0.5% = accepted FF accuracy (measurement <0.1%), same as rev4. Kept at 0.5% (Michael, 11 Dec): it does not limit accuracy when nothing conflicts (rev4 BO reached ~0.01%, x*), and a tighter value would force anion-solvent pair corrections sooner when density competes with the Li-F contact window. Already strict vs published carbonate-electrolyte FFs (typically 1-3%). Sim noise: x* NPT seeds SD 0.0001 g/cm3 (negligible)."
+   },
+   "f_ec": {
+    "type": "tol",
+    "value": 0.701,
+    "unit": "EC fraction of solvent in the Li+ first shell, CN_EC/(CN_EC+CN_DMC)",
+    "exp_unc_rel": 0.044,
+    "sim_noise_rel": 0.018,
+    "tol_rel": 0.0475,
+    "src": "morita1998 (3.0/4.1 = 0.732), uchida2021 S VII (2.31/3.45 = 0.670)",
+    "note": "Centre = mean of the two Raman values; exp_unc = half their gap, so either source scores about 1. Sim noise 1.8% = x* 3 NPT seeds SD 0.013 (pass 1, the noisier stage); one tolerance for all stages since the source gap dominates (pass 2 would give 4.5% vs 4.8%)."
+   },
+   "cn_solvent_total": {
+    "type": "window",
+    "lit": 3.78,
+    "w_lit": 1.0,
+    "lo": 3.45,
+    "hi": 4.1,
+    "w_box": 0.3,
+    "unit": "molecules per Li",
+    "src": "uchida2021 3.45, morita1998 4.1 (mdref Table S14 lists both)",
+    "note": "Sources disagree by 0.65, so a flat window between them. CN EC and CN DMC are reported, not scored (f_EC carries their ratio). lit = mean of the two sources; w_lit 1.0 and w_box 0.3 as rev4 CN terms.",
+    "sim_noise": 0.03,
+    "sim_noise_src": "x* NPT seeds (CN EC and DMC SD ~0.05 each, anticorrelated). Used only as GP noise (window terms do not fold noise into the score)."
+   },
+   "ion_pairing": {
+    "type": "window",
+    "lit": 0.27,
+    "w_lit": 1.0,
+    "lo": 0.15,
+    "hi": 0.5,
+    "w_box": 0.1,
+    "unit": "fraction of Li with >=1 anion in its first shell = 1 - SSIP (CIP + AGG)",
+    "src": "ju2025 (sim) 0.27 (0.19-0.35); berhaut2019 transport association 0.34-0.51 (includes solvent-separated pairs, so an upper bound); seo2015 SSIP-dominant at 1 M",
+    "note": "No experimental contact-pair fraction exists for this system; window is wide on purpose. Floor from the MLIP band, ceiling from Berhaut/Seo. lit 0.27 = 1 - 0.73 (ju2025), w_lit 1.0 and w_box 0.1 exactly as rev4 cn_anion.",
+    "sim_noise": 0.013,
+    "sim_noise_src": "x* NPT seeds CN PF6 SD. Used only as GP noise (window terms do not fold noise into the score)."
+   },
+   "D_li": {
+    "type": "tol",
+    "value": 1.76,
+    "unit": "1e-10 m2/s, Yeh-Hummer corrected (exp viscosity 4.88 mPa s, uchida2021 S II)",
+    "exp_unc_rel": 0.05,
+    "sim_noise_rel": {
+     "pass1": 0.15,
+     "pass2": 0.085
+    },
+    "tol_rel": {
+     "pass1": 0.1581,
+     "pass2": 0.0986
+    },
+    "src": "mdref Table S6 (7Li PGSE-NMR, 1.0 M); uchida2021 1.74 agrees",
+    "note": "exp_unc ~5% (PGSE). Sim noise pass1: 5 ns NPT, fit 1-1.6 ns, ~15% (msd-window test 12 Dec: pass-1 vs long-NVT RMS 16% over 7 models, incl. reference noise; was 11% from bootstrap); pass2: 20 ns NVT bootstrap 8-9%. No NPT->NVT bias correction: pass1 vs pass2 on 4 finals (12 Dec) gave D_li +13, +18, -9, +2 % (mean +6%, spread = pass-1 noise); x* 5 seeds earlier suggested -15%. Pass-2 values replace pass-1 values."
+   },
+   "D_pf6": {
+    "type": "tol",
+    "value": 2.63,
+    "unit": "as D_li",
+    "exp_unc_rel": 0.05,
+    "sim_noise_rel": {
+     "pass1": 0.11,
+     "pass2": 0.085
+    },
+    "tol_rel": {
+     "pass1": 0.1208,
+     "pass2": 0.0986
+    },
+    "src": "mdref Table S6 (19F); uchida2021 2.66 agrees",
+    "note": "as D_li (pass1 vs pass2 on 4 finals: +1, -11, -2, +3 %)."
+   },
+   "D_ec": {
+    "type": "tol",
+    "value": 3.57,
+    "unit": "as D_li",
+    "exp_unc_rel": 0.07,
+    "sim_noise_rel": {
+     "pass1": 0.045,
+     "pass2": 0.02
+    },
+    "tol_rel": {
+     "pass1": 0.0832,
+     "pass2": 0.0728
+    },
+    "src": "uchida2021 S IV interpolated (only source at our composition)",
+    "note": "exp_unc 5% PGSE + ~5% for uchida's 1.0 mol/kg vs our 1.0 M (more salt -> slower solvent). Sim noise pass1 ~4.5% (NPT bootstrap), pass2 2%."
+   },
+   "D_dmc": {
+    "type": "tol",
+    "value": 4.4,
+    "unit": "as D_li",
+    "exp_unc_rel": 0.07,
+    "sim_noise_rel": {
+     "pass1": 0.05,
+     "pass2": 0.02
+    },
+    "tol_rel": {
+     "pass1": 0.086,
+     "pass2": 0.0728
+    },
+    "src": "uchida2021 S IV interpolated",
+    "note": "as D_ec (pass1 NPT bootstrap ~5%)."
+   },
+   "r_li_o": {
+    "type": "window",
+    "lit": 1.95,
+    "w_lit": 0.4,
+    "lo": 1.88,
+    "hi": 2.1,
+    "w_box": 0.06,
+    "unit": "A, first Li-O(carbonyl) g(r) peak, f_EC-weighted mean of the EC and DMC peaks (scored once)",
+    "src": "maeda2017 1.90 (EC, LiTFSA); kameda2007 2.04 (PC); kameda2016 2.08 (DMC); ong2015 ~1.9 and ju2025 ~1.95-2.0 (AIMD/DFT)",
+    "note": "Spans every credible value. lit 1.95 = blend weighted by our shell composition: 0.70 x 1.90 (EC, maeda2017) + 0.30 x 2.08 (DMC, kameda2016), f_EC ~0.70. Blend because EC and DMC carbonyl O share one LJ type and the same charge in this solvent model, so the model gives one Li-O distance for both (r0_p6: EC 1.81, DMC 1.84) and cannot reproduce the experimental 0.18 A split; separate per-solvent targets would pull against each other. The two neutron values come from different salts/concentrations (LiTFSA in EC; 9.6 mol% LiPF6 in DMC), hence only a weak pull (w_lit 0.4 A: farthest window edge scores 0.14, consistent with the CN/pairing pulls ~0.05-0.11) and a window covering both ends. Scored ONCE on the f_EC-weighted mean peak (12 Dec): the model has one carbonyl O type, so scoring both peaks counted one quantity twice. w_box 0.06 A = kameda2016's stated neutron uncertainty (the only one quoted for a Li contact): 1 = one experimental uncertainty outside the credible range, the same meaning as 1 in the tol terms. 0.06 outside -> 1, 0.12 -> 4, 0.18 -> 9.",
+    "sim_noise": 0.005,
+    "sim_noise_src": "rep_s1-s3 and finals peak scatter. Used only as GP noise (window terms do not fold noise into the score)."
+   },
+   "r_li_f": {
+    "type": "window",
+    "lit": 2.03,
+    "w_lit": 0.25,
+    "lo": 1.95,
+    "hi": 2.12,
+    "w_box": 0.06,
+    "unit": "A, first Li-F g(r) peak",
+    "src": "kameda2016 2.03 +- 0.06 (LiPF6 in DMC, ~1 PF6 per Li)",
+    "note": "Only experimental Li-F value; window = value +- ~1.5 sigma. Measured in DMC at higher pairing, so geometry not environment. lit 2.03 (kameda2016). w_lit 0.25 A (farthest edge scores 0.13). w_box 0.06 A = kameda2016's +-0.06 (12 Dec; was 0.05).",
+    "sim_noise": 0.008,
+    "sim_noise_src": "rep_s1-s3 and finals peak scatter. Used only as GP noise (window terms do not fold noise into the score)."
+   }
+  },
+  "final_stage": {
+   "_note": "Scored on pass-3 points only (ionicity, rho+), 'tol' form; sim noise per 100 ns run (x* 5 replicates). Both are ratios, so the charge convention cancels. Conductivity is report-only (12 Dec): with integer charges sigma = sigma_NE(D) x ionicity, i.e. mostly D and ionicity scored twice; with scaled charges it is q^2 x the experiment-matching value and cannot agree with D + ionicity.",
+   "ionicity": {
+    "type": "tol",
+    "value": 0.721,
+    "unit": "H_R^-1 = sigma / sigma_NE, sigma_NE from Yeh-Hummer-corrected self-D",
+    "exp_unc_rel": 0.07,
+    "sim_noise_rel": 0.108,
+    "tol_rel": 0.1287,
+    "src": "mdref Table S12 0.7214",
+    "note": "Single source on purpose (same paper as conductivity, D, t+). exp_unc ~7% = sigma (3%) and two D's (5% each) combined. Sim noise: x* 5 x 100 ns SD 10.8%. berhaut2019 alpha_D(NE) 0.49 not used: 50/50 wt% composition, literature D values. sigma_NE uses YH-corrected D (12 Dec): collective sigma is box-size independent (Diddens & Heuer 2023, arXiv 2302.10330), self-D is not, and the experimental ratio is an infinite-system one. x*: 0.659 +- 0.072 (YH) vs 0.777 raw; relative SD unchanged (10.9%)."
+   },
+   "rho_plus": {
+    "type": "tol",
+    "value": 0.339,
+    "unit": "current fraction rho+ (Bruce-Vincent steady-state / initial current), from Onsager coefficients (onsager.py rho+)",
+    "exp_unc_rel": 0.15,
+    "sim_noise_rel": 0.154,
+    "tol_rel": 0.215,
+    "src": "mdref Table S1 0.339 (potentiostatic polarisation)",
+    "note": "Potentiostatic polarisation measures rho+, which equals the true transference number t+ only at infinite dilution; so the simulated rho+ (not t+) is compared. exp_unc 15%: no error bar in mdref; reported Bruce-Vincent/PFG values for ~1-1.2 M LiPF6 in EC:DMC span ~0.3-0.4 (literature survey, web search 11 Dec 2026; papers not yet read), i.e. about +-0.05 around 0.34. Method caveats: Ehrl et al., J. Electrochem. Soc. 2017, 164, A2716 (BV and NMR differ even at low concentration); pesko2018 (rho+ and t+ diverge in concentrated electrolytes, sensitive to interfacial resistance). Sim noise: x* 5 x 100 ns rho+ SD 0.064 on 0.414 (15%). True t+ (Onsager) and the D-based t+ (vs PFG-NMR 0.401) are reported only. Frame: barycentric (onsager.py default, the common choice). Checked 11 Dec on x* NVT-seed2 (99 ns): solvent-fixed frame (onsager.py --frame solvent; the frame of Shao & Zhang, J. Chem. Phys. 158, 161104 (2023), whose Eq. 14 equals onsager.py's rho+) gives rho+ 0.498 vs 0.493 (+1%, << 15% noise); conductivity identical; Onsager t+ 0.383 vs 0.447 (frame-dependent, report only)."
+   }
+  },
+  "report_only": [
+   {
+    "conductivity": "reported with integer charges (main; Blazquez et al. JCTC 19, 5380 (2023): trajectory from scaled charges, current from integer charges) and with the model's scaled charges, vs mdref 11.9 mS/cm (berhaut2019 11.4, uchida2021 11.3). No YH correction (collective, size independent). x*: integer 8.43 +- 0.98 (-29%), scaled 6.24 +- 0.72 (-48%).",
+    "former_target": {
+     "type": "tol",
+     "value": 11.9,
+     "unit": "mS/cm",
+     "exp_unc_rel": 0.03,
+     "sim_noise_rel": 0.116,
+     "tol_rel": 0.1198,
+     "src": "mdref Table S12 11.9 (column says mS/m, means mS/cm); cross-checks berhaut2019 11.4 (50/50 wt%), uchida2021 S III 11.3 (1 mol/kg)",
+     "note": "value = mdref (same composition, 1 M). exp_unc 3% covers the cross-check spread. Sim noise: x* 5 x 100 ns, SD 0.72 on 6.23 (11.6%)."
+    }
+   },
+   {
+    "viscosity": "Green-Kubo shear viscosity, recorded only (not a target; Yeh-Hummer keeps the experimental eta). templates/nvt/viscosity.lmp: pressure tensor every 10 fs, 5 shear components, correlation to 500 ps, one independent correlation per 2 ns block (pass 2: 10 blocks; pass 3: +40). scripts/gk.py: time-decomposition method (Zhang, Otani & Maginn, JCTC 11, 3537 (2015); Maginn et al., LiveCoMS 1, 6324 (2019)): mean and SD of the block running integrals, cutoff where SD = 0.4 eta, double-exponential fit weighted 1/t^b, bootstrap SE; flags fit-vs-raw disagreement > 10% and a still-rising integral; plot visc_gk_stage{2,3}.png. vs uchida2021 4.88 mPa s. Cost ~+9% wall time (5000-step test)."
+   },
+   "cn_ec, cn_dmc (vs morita1998, uchida2021)",
+   "SSIP/CIP/AGG split",
+   "residence times EC/DMC/PF6",
+   "Li-P peak",
+   "anion-solvent and solvent-solvent first peaks",
+   "every pair sigma/eps actually used",
+   "true t+ from Onsager coefficients (no direct experimental counterpart here)",
+   "t+ from D (D_Li/(D_Li+D_PF6)) vs PFG-NMR 0.401 (mdref S12); already scored via the D targets"
+  ],
+  "types": {
+   "cation": "Li",
+   "anion": [
+    "P",
+    "FP"
+   ],
+   "anion_contact": "FP",
+   "anion_centre": "P",
+   "scale_charge": [
+    "Li",
+    "P",
+    "FP"
+   ],
+   "carbonyl_ec": "OCC",
+   "carbonyl_dmc": "OCD",
+   "sel": {
+    "cation": "type 10",
+    "anion": "type 8",
+    "anion_coord": "type 9",
+    "ec": "type 7",
+    "dmc": "type 4",
+    "o": "type 2 or type 6"
+   },
+   "_note": "Atom-type names from templates/npt/data.lmp (fftool). sel = LAMMPS type selections for that data file."
+  },
+  "q_ref": 1.0,
+  "reparam": {
+   "U_kcal": 1.65,
+   "o_ref": "carbonyl_ec",
+   "note": "r_lio = Li-O(carbonyl) distance where the geometrically mixed Li-O LJ equals +U on its repulsive side; sigma_Li is solved exactly from (r_lio, eps_Li). U 1.65 kcal/mol (11 Dec): over 54 measured Li-O peaks (atom-only test, 20- and 60-box, NPT and NVT) the wall then equals the peak on average (peak - wall +0.003 A, SD 0.028; at U 2.0 it was +0.024). A labelling choice only: any U gives the same force fields."
+  },
+  "params": {
+   "q_scale": {
+    "lo": 0.6,
+    "hi": 1.1,
+    "init_lo": 0.65,
+    "init_hi": 0.85,
+    "baseline": 1.0,
+    "note": "multiplier on all ion charges (Li, P, FP), data.lmp is unscaled. init range from the per-atom test optimum 0.70-0.76; q > 0.9 gave heavy pairing there."
+   },
+   "r_lio": {
+    "lo": 1.7,
+    "hi": 2.2,
+    "init_lo": 1.75,
+    "init_hi": 2.1,
+    "baseline": 2.0743226,
+    "unit": "A",
+    "note": "Li-O contact wall at U = 1.65 (see reparam); tracks the simulated Li-O peak (offset +0.003, SD 0.028). 1.70-2.20 (12 Dec, agreed): every published Li+ set (~1.78-2.12 on this scale), simulated Li-O peaks 1.7-2.0 (ong2015), neutron 2.08 (kameda2016) and the earlier good-D models (~1.76) with margin. The Li-O window, not a hard edge, selects."
+   },
+   "eps_li_log10": {
+    "lo": -3.4,
+    "hi": -0.4,
+    "baseline": -1.7380476,
+    "unit": "log10(kcal/mol)",
+    "note": "Li-Li eps, log scale (0.0004-0.40), spans the 15 published sets. Kept free (Michael, 11 Dec): structure and D_Li were insensitive in the test, but ionicity/pairing may pin it."
+   },
+   "anion_sigma_scale": {
+    "lo": 0.8,
+    "hi": 1.1,
+    "init_lo": 0.83,
+    "init_hi": 1.05,
+    "baseline": 1.0,
+    "note": "one multiplier on the sigma of EVERY anion atom (P 3.74, F 3.12) = 'anion size' for any salt. 0.80-1.10 = F 2.50-3.43 (12 Dec, agreed): the per-atom test drove F sigma to its 2.70 lower bound (x0.865), so the box extends well below that; the Li-F window and density decide. P-scale test (tests/anion-scale-test/FINAL-compare.txt): scaling P with F changes no structure (<0.02 A, density -0.13%)."
+   },
+   "anion_eps_log10_scale": {
+    "lo": -0.5,
+    "hi": 0.5,
+    "init_lo": -0.3,
+    "init_hi": 0.3,
+    "baseline": 0.0,
+    "unit": "log10 multiplier",
+    "note": "log10 of one multiplier on the eps of every anion atom: -0.5..0.5 = x0.32..x3.2 (F 0.019-0.19, P 0.063-0.63 kcal/mol), a broad plausible range (12 Dec, agreed). Log scale because eps acts multiplicatively (x0.5 and x2 are equal steps). Lets the anion bind solvent (density) without shrinking (Li-F contact)."
+   }
+  },
+  "escalation": {
+   "_note": "Nested pair corrections, OFF (= 1.0, per-atom) until a per-atom level fails. Turning one on = add it to params with bounds; earlier evals stay valid at 1.0 (render records every value). Order: anion-solvent sigma, then anion-solvent eps, then Li-anion sigma.",
+   "anion_solvent_sigma_mult": {
+    "active": false,
+    "lo": 0.85,
+    "hi": 1.0,
+    "note": "multiplies mixed sigma of every anion-atom x solvent-atom pair"
+   },
+   "anion_solvent_eps_mult": {
+    "active": false,
+    "lo": 0.5,
+    "hi": 2.0,
+    "note": "multiplies mixed eps of every anion-atom x solvent-atom pair"
+   },
+   "li_anion_sigma_mult": {
+    "active": false,
+    "lo": 0.9,
+    "hi": 1.15,
+    "note": "multiplies mixed sigma of Li x every anion atom"
+   }
+  },
+  "acquisition": {
+   "batch": 8,
+   "n_init_sobol": 16,
+   "min_dist": 0.08,
+   "mc_samples": 512,
+   "candidates": 16384,
+   "seed": 0,
+   "promote_to_2": "every pass-1 point whose structure, pairing and contact terms each score <= 1 (pass-1 tolerances); listed by suggest.py",
+   "promote_to_3": "the best 2-3 points by pass-2 theta, chosen by hand when finishing (suggest.py lists the top 5)",
+   "final_stage_in_acquisition": false,
+   "final_stage_min_points": 4,
+   "pass_rule": "every scored term <= 1 (reported per point by status.py). The BO minimises theta; 'pass' is a reading aid, not a stop rule.",
+   "gp": "one GP per observable (Matern 5/2 ARD + fitted constant, scaled inputs); per-point noise = stage noise of that observable; transforms: log for D, logit for fractions, none otherwise. theta from 512 joint MC samples; EI on log1p(theta); kriging-believer batches.",
+   "note": "final_stage_in_acquisition false (pass-3 ionicity and rho+ only rank finalists); may be switched on if >= final_stage_min_points points have pass-3 data. Stopping and escalation are manual."
+  },
+  "analysis": {
+   "yeh_hummer": {
+    "eta_Pas": 0.00488,
+    "xi": 2.837297,
+    "T_K": 298.15,
+    "src": "uchida2021 S II (salt-containing, interpolated to x_EC 0.5576)"
+   },
+   "start_step": 500000,
+   "stop_step_stage2": 10000000,
+   "msd_fit_start_ns": 1.0,
+   "msd_fit_end_frac": 0.4,
+   "cutoff_max_A": 5.0,
+   "rdf_nbins": 100,
+   "max_density_drift_pct": 0.3,
+   "note": "analyse_run.py: skip first 1 ns (start_step), MSD fit 1 ns to 0.4 x analysed length (standing convention), first-trough cutoffs from solvation_analysis: 100 bins over 0-10 A, trough search 1.5-5 A, 3.0 A fallback flagged (same as the report BO, nonpolar-BO/README). Pass 2 is analysed only up to stop_step_stage2 even after pass 3 has extended the dump."
+  }
+ },
+ "_stages": {
+  "1": "pass 1 -- every point. 60-box (60 LiPF6 + 450 EC + 357 DMC), 5 ns NPT, 2 fs, templates/npt. Analysed: last 4 ns (from step 500000). Scores structure, pairing, contacts, density and a first D (fit 1-1.6 ns).",
+  "2": "pass 2 -- promoted points. 20 ns NVT from the pass-1 rescaled box (templates/nvt/in.lmp) in <point>/NVT. Analysed from step 500000 (19 ns, D fit 1-7.6 ns). Replaces pass-1 values of every observable it measures.",
+  "3": "pass 3 -- finalists. Same NVT continued to 100 ns (templates/nvt/in_ext.lmp, same folder, dump appended). Onsager (onsager.py, barycentric, fit 1-5 ns): ionicity (sigma_NE with YH D) and rho+ scored; conductivity (integer and scaled charge) and Onsager t+ reported.",
+  "4": "replicate 100 ns runs of the final candidate(s): manual assessment, not part of the scripts."
+ },
+ "_weights_rule": "Window terms: w_lit set so the farthest window edge scores ~0.05-0.15 (lit is a gentle tie-breaker inside the window, never a second target); w_box ~0.25-0.45 of the window width (softest for total CN, whose sources disagree and which depends on the cutoff). Tol terms: tol = exp (+) sim noise per stage, so penalty 1 = 'off by one combined uncertainty'.",
+ "_changelog": [
+  "v1 (2026-12-11): new BO, independent of rev4 (nonpolar-BO) and the per-atom test (tests/atom-only-BO).",
+  "v1.1 (2026-12-12): Li-O scored once on the f_EC-weighted mean peak; contact w_box 0.05 -> 0.06 (kameda2016 uncertainty); r_lio 1.70-2.20; anion_sigma_scale 0.80-1.10; anion eps init +-0.3; n_init_sobol 16 (round 0 = one Sobol set).",
+  "v1.2 (2026-12-12): conductivity moved to report_only (integer + scaled charge); ionicity sigma_NE from YH-corrected D. Pass 3 scores ionicity and rho+.",
+  "v1.3 (2026-12-12): stale notes fixed (status, pass_rule, acquisition note, D_li/D_pf6 bias notes); cutoff search 1.5-5 A as report BO; suggest.py predicts latent GP spread (white-noise term removed).",
+  "v1.4 (2026-12-12): D_li pass-1 sim noise 0.11 -> 0.15 (tol 0.158), others kept (msd-window test: PF6 7%, EC 4%, DMC 3% <= config); Green-Kubo viscosity recorded in pass 2 and 3 (report only).",
+  "v1.5 (2026-12-12): viscosity recording switched to 2 ns blocks x 500 ps window with time-decomposition analysis (Maginn best practice)."
+ ]
+}
