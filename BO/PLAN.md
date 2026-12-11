@@ -47,7 +47,7 @@ Rounds 0-1 (20-box), then the 4 best on the 60-box: 5 ns NPT (theta) + 20 ns NVT
 | r0_p6 (best overall) | 0.747 | 1.807 | -2.10 | 0.15 / 0.53 | +12% | +10% | -1% | 0% | 0.704 | 0.27 | 75% | 1.69 |
 | r1_p8 | 0.705 | 1.713 | -1.18 | 0.19 / 0.70 | +11% | +9% | -5% | -4% | 0.703 | 0.13 | 87% | 1.64 |
 | r1_p1 | 0.756 | 1.703 | -3.18 | 0.44 / 0.27 | +12% | -9% | -7% | -5% | 0.719 | 0.30 | 72% | 1.60 |
-| r1_p6 | 0.747 | 1.739 | -2.36 | 0.30 / 0.62 | NVT running | | | | | | | |
+| r1_p6 | 0.747 | 1.739 | -2.36 | 0.30 / 0.62 | 0% | 0% | -6% | -1% | 0.711 | 0.25 | 77% | 1.65 |
 | x* (r9_m3, 5 x 100 ns NVT) | 0.86 | 1.75 | - | - / 0.02-0.32 (3 seeds) | -10% | -23% | -19% | -17% | 0.710 | 0.20 | 81% | 1.74 |
 
 f_EC, CN PF6, SSIP and Li-F are from the NVT. Statistical error on D: ions 8-9%, solvent 2%.
@@ -58,8 +58,8 @@ f_EC, CN PF6, SSIP and Li-F are from the NVT. Statistical error on D: ions 8-9%,
   expected from faster ions alone, because the lower q^2 cancels it.
 - Caveats: sigma_FP on its 2.70 floor (below published 3.0-3.12); contacts short (Li-F 1.60-1.69 vs exp 2.03;
   r0_p6 Li-O 1.81 EC / 1.84 DMC vs 1.90 / 2.08).
-- eps_Li: no visible effect on structure or D Li (1.95-1.98e-10 over two decades of eps). EC residence 940 / 800 /
-  510 ps follows r_LiO 1.70 / 1.71 / 1.81 rather than eps. Three points with q also varying: not a clean eps test.
+- eps_Li: no visible effect on structure or D Li (1.76-1.98e-10 over two decades of eps, within the ~8% noise). EC residence 940 / 800 / 810 /
+  510 ps for r_LiO 1.70 / 1.71 / 1.74 / 1.81, roughly following r_LiO rather than eps. Three points with q also varying: not a clean eps test.
 - 20-box -> 60-box: density within 0.06%, f_EC within 0.02; theta ranking changes, so the four are tied on structure.
 - Files: tests/atom-only-BO/finals (result.json; FINAL-selfD-NPT.txt; <point>/NVT/FINAL-analyse.txt).
 
