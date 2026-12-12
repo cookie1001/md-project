@@ -1,5 +1,5 @@
 {
- "_status": "v1.3 12 Dec 2026 -- final LiPF6 BO config, agreed with Michael (targets, stages, bounds, scoring). Stopping and escalation are manual decisions.",
+ "_status": "v1.9 12 Dec 2026 -- final LiPF6 BO config, agreed with Michael (targets, stages, bounds, scoring; see changelog v1.4-1.9). Stopping and escalation are manual decisions.",
  "_note": "Final LiPF6 BO (non-polar, per-atom ions, solvent fixed). Every target: value, uncertainty split into exp + sim noise, source. Scoring = rev4 form (nonpolar-BO/scripts/bo_objective.py). 'tol' terms: t = ((x - value)/value/tol_rel)^2, tol_rel = sqrt(exp_unc_rel^2 + sim_noise_rel^2), with sim noise from the runs that score the term; per-stage values (dict pass1/pass2) only where the stage changes the number (the four D's), else a single value. 'window' terms: P(x) = ((x - lit)/w_lit)^2 + (max(0, lo - x, x - hi)/w_box)^2, i.e. a weak pull to the literature value plus a soft box. One GP per raw observable; theta computed from the GP predictions. System: 60 LiPF6 + 450 EC + 357 DMC = 1.0 M LiPF6 in EC:DMC 1:1 v/v, x_EC 0.558, 0.84 mol/kg, 298.15 K.",
  "_refs": {
   "mdref": "MD_reference.pdf (SI: Tables S1, S6, S12, S13, S14): 1.0 M LiPF6 in EC:DMC 1:1 v/v, 298 K. Same composition and concentration as our box.",
@@ -54,12 +54,12 @@
     "type": "window",
     "lit": 0.27,
     "w_lit": 1.0,
-    "lo": 0.15,
-    "hi": 0.5,
-    "w_box": 0.1,
+    "lo": 0.19,
+    "hi": 0.35,
+    "w_box": 0.04,
     "unit": "fraction of Li with >=1 anion in its first shell = 1 - SSIP (CIP + AGG)",
     "src": "ju2025 (sim) 0.27 (0.19-0.35); berhaut2019 transport association 0.34-0.51 (includes solvent-separated pairs, so an upper bound); seo2015 SSIP-dominant at 1 M",
-    "note": "No experimental contact-pair fraction exists for this system; window is wide on purpose. Floor from the MLIP band, ceiling from Berhaut/Seo. lit 0.27 = 1 - 0.73 (ju2025), w_lit 1.0 and w_box 0.1 exactly as rev4 cn_anion.",
+    "note": "No experimental contact-pair fraction exists for this system; window is wide on purpose. Window = the MLIP band 0.19-0.35 (ju2025); the ceiling also equals berhaut2019 Walden association 0.34, which includes solvent-separated pairs and so bounds contact pairs from above (v1.8; was 0.5 = Seo SSIP-majority only). Atom-only test: pairing rises steeply with q (0.75 -> ~0.25, 0.80 -> 0.53, 0.91 -> 0.81). lit 0.27 = 1 - 0.73 (ju2025), w_lit 1.0 as rev4 cn_anion. v1.7: lo 0.15 -> 0.19, w_box 0.1 -> 0.04 so 0.15 sits at the pass line (term 1.0; 0.10 -> 5.1): the low-q no-pairing failure (CN PF6 0.08, PLAN.md) must fail. One w_box serves both sides: 0.39 also scores 1.0 (pass line).",
     "sim_noise": 0.013,
     "sim_noise_src": "x* NPT seeds CN PF6 SD. Used only as GP noise (window terms do not fold noise into the score)."
    },
@@ -134,9 +134,9 @@
     "lo": 1.88,
     "hi": 2.1,
     "w_box": 0.06,
-    "unit": "A, first Li-O(carbonyl) g(r) peak, f_EC-weighted mean of the EC and DMC peaks (scored once)",
+    "unit": "A, Gaussian centre of the first-shell Li-O(carbonyl) distance distribution, f_EC-weighted mean of EC and DMC (scored once)",
     "src": "maeda2017 1.90 (EC, LiTFSA); kameda2007 2.04 (PC); kameda2016 2.08 (DMC); ong2015 ~1.9 and ju2025 ~1.95-2.0 (AIMD/DFT)",
-    "note": "Spans every credible value. lit 1.95 = blend weighted by our shell composition: 0.70 x 1.90 (EC, maeda2017) + 0.30 x 2.08 (DMC, kameda2016), f_EC ~0.70. Blend because EC and DMC carbonyl O share one LJ type and the same charge in this solvent model, so the model gives one Li-O distance for both (r0_p6: EC 1.81, DMC 1.84) and cannot reproduce the experimental 0.18 A split; separate per-solvent targets would pull against each other. The two neutron values come from different salts/concentrations (LiTFSA in EC; 9.6 mol% LiPF6 in DMC), hence only a weak pull (w_lit 0.4 A: farthest window edge scores 0.14, consistent with the CN/pairing pulls ~0.05-0.11) and a window covering both ends. Scored ONCE on the f_EC-weighted mean peak (12 Dec): the model has one carbonyl O type, so scoring both peaks counted one quantity twice. w_box 0.06 A = kameda2016's stated neutron uncertainty (the only one quoted for a Li contact): 1 = one experimental uncertainty outside the credible range, the same meaning as 1 in the tol terms. 0.06 outside -> 1, 0.12 -> 4, 0.18 -> 9.",
+    "note": "Spans every credible value. lit 1.95 = blend weighted by our shell composition: 0.70 x 1.90 (EC, maeda2017) + 0.30 x 2.08 (DMC, kameda2016), f_EC ~0.70. Blend because EC and DMC carbonyl O share one LJ type and the same charge in this solvent model, so the model gives one Li-O distance for both (r0_p6: EC 1.81, DMC 1.84) and cannot reproduce the experimental 0.18 A split; separate per-solvent targets would pull against each other. The two neutron values come from different salts/concentrations (LiTFSA in EC; 9.6 mol% LiPF6 in DMC), hence only a weak pull (w_lit 0.4 A: farthest window edge scores 0.14, consistent with the CN/pairing pulls ~0.05-0.11) and a window covering both ends. Scored ONCE on the f_EC-weighted mean peak (12 Dec): the model has one carbonyl O type, so scoring both peaks counted one quantity twice. w_box 0.06 A = kameda2016's stated neutron uncertainty (the only one quoted for a Li contact): 1 = one experimental uncertainty outside the credible range, the same meaning as 1 in the tol terms. 0.06 outside -> 1, 0.12 -> 4, 0.18 -> 9. Scored quantity (v1.9, 12 Dec): centre of a Gaussian fitted to the first-shell Li-X distance distribution n(r) ~ r^2 g(r) up to the shell cutoff (contacts.py gauss_A), the same form as the neutron fits (kameda2007/2016, maeda2017: exp(-l^2Q^2/2) sin(Qr)/(Qr), whole first shell, l ~0.07-0.10 A; our l ~0.09-0.10 A). On the 4 atom-only finals it sits +0.01 to +0.04 A above the g(r) peak (mean inside cutoff +0.04 to +0.09, tail-biased); g(r) peaks still reported.",
     "sim_noise": 0.005,
     "sim_noise_src": "rep_s1-s3 and finals peak scatter. Used only as GP noise (window terms do not fold noise into the score)."
    },
@@ -147,9 +147,9 @@
     "lo": 1.95,
     "hi": 2.12,
     "w_box": 0.06,
-    "unit": "A, first Li-F g(r) peak",
+    "unit": "A, Gaussian centre of the first-shell Li-F distance distribution",
     "src": "kameda2016 2.03 +- 0.06 (LiPF6 in DMC, ~1 PF6 per Li)",
-    "note": "Only experimental Li-F value; window = value +- ~1.5 sigma. Measured in DMC at higher pairing, so geometry not environment. lit 2.03 (kameda2016). w_lit 0.25 A (farthest edge scores 0.13). w_box 0.06 A = kameda2016's +-0.06 (12 Dec; was 0.05).",
+    "note": "Only experimental Li-F value; window = value +- ~1.5 sigma. Measured in DMC at higher pairing, so geometry not environment. lit 2.03 (kameda2016). w_lit 0.25 A (farthest edge scores 0.13). w_box 0.06 A = kameda2016's +-0.06 (12 Dec; was 0.05). Scored quantity (v1.9, 12 Dec): centre of a Gaussian fitted to the first-shell Li-X distance distribution n(r) ~ r^2 g(r) up to the shell cutoff (contacts.py gauss_A), the same form as the neutron fits (kameda2007/2016, maeda2017: exp(-l^2Q^2/2) sin(Qr)/(Qr), whole first shell, l ~0.07-0.10 A; our l ~0.09-0.10 A). On the 4 atom-only finals it sits +0.01 to +0.04 A above the g(r) peak (mean inside cutoff +0.04 to +0.09, tail-biased); g(r) peaks still reported.",
     "sim_noise": 0.008,
     "sim_noise_src": "rep_s1-s3 and finals peak scatter. Used only as GP noise (window terms do not fold noise into the score)."
    }
@@ -192,7 +192,7 @@
     }
    },
    {
-    "viscosity": "Green-Kubo shear viscosity, recorded only (not a target; Yeh-Hummer keeps the experimental eta). templates/nvt/viscosity.lmp: pressure tensor every 10 fs, 5 shear components, correlation to 500 ps, one independent correlation per 2 ns block (pass 2: 10 blocks; pass 3: +40). scripts/gk.py: time-decomposition method (Zhang, Otani & Maginn, JCTC 11, 3537 (2015); Maginn et al., LiveCoMS 1, 6324 (2019)): mean and SD of the block running integrals, cutoff where SD = 0.4 eta, double-exponential fit weighted 1/t^b, bootstrap SE; flags fit-vs-raw disagreement > 10% and a still-rising integral; plot visc_gk_stage{2,3}.png. vs uchida2021 4.88 mPa s. Cost ~+9% wall time (5000-step test)."
+    "viscosity": "Green-Kubo shear viscosity, recorded only (not a target; Yeh-Hummer keeps the experimental eta). OPEN (12 Dec): decide whether eta becomes a pass-3 target (tol ~0.10-0.12) after the first 100 ns runs -- only if 40-block SE <= ~10%, fit vs raw eta(t_cut) agree within ~10%, and finalists differ by more than that; otherwise it stays a check (|eta/4.88 - 1| > ~25% -> compare ionicity_yh_eta_model before trusting YH D). templates/nvt/viscosity.lmp: pressure tensor every 10 fs, 5 shear components, correlation to 500 ps, one independent correlation per 2 ns block, pass 3 only (40 blocks; off in pass 2: +20% wall time for a +-20% eta). scripts/gk.py: time-decomposition method (Zhang, Otani & Maginn, JCTC 11, 3537 (2015); Maginn et al., LiveCoMS 1, 6324 (2019)): mean and SD of the block running integrals, cutoff where SD = 0.4 eta, double-exponential fit weighted 1/t^b, bootstrap SE; flags fit-vs-raw disagreement > 10% and a still-rising integral; plot visc_gk_stage3.png. vs uchida2021 4.88 mPa s. Also reports ionicity with YH from the model's own GK eta (ionicity_yh_eta_model) beside the scored expt-eta one. Test (12 Dec, finals r1_p6, 20 ns, 10 blocks): 4.35 +- 0.82 fit, 4.96 raw at t_cut 300 ps; cost +20% wall time (7:37 -> 9:11), trajectory bit-identical."
    },
    "cn_ec, cn_dmc (vs morita1998, uchida2021)",
    "SSIP/CIP/AGG split",
@@ -237,11 +237,11 @@
   "params": {
    "q_scale": {
     "lo": 0.6,
-    "hi": 1.1,
+    "hi": 1.0,
     "init_lo": 0.65,
     "init_hi": 0.85,
     "baseline": 1.0,
-    "note": "multiplier on all ion charges (Li, P, FP), data.lmp is unscaled. init range from the per-atom test optimum 0.70-0.76; q > 0.9 gave heavy pairing there."
+    "note": "multiplier on all ion charges (Li, P, FP), data.lmp is unscaled. init range from the per-atom test optimum 0.70-0.76; q > 0.9 gave heavy pairing there (CN PF6 0.7-2.1). hi 1.0 (v1.8; was 1.1): integer charge is the physical ceiling for a non-polarisable model."
    },
    "r_lio": {
     "lo": 1.7,
@@ -333,7 +333,7 @@
  "_stages": {
   "1": "pass 1 -- every point. 60-box (60 LiPF6 + 450 EC + 357 DMC), 5 ns NPT, 2 fs, templates/npt. Analysed: last 4 ns (from step 500000). Scores structure, pairing, contacts, density and a first D (fit 1-1.6 ns).",
   "2": "pass 2 -- promoted points. 20 ns NVT from the pass-1 rescaled box (templates/nvt/in.lmp) in <point>/NVT. Analysed from step 500000 (19 ns, D fit 1-7.6 ns). Replaces pass-1 values of every observable it measures.",
-  "3": "pass 3 -- finalists. Same NVT continued to 100 ns (templates/nvt/in_ext.lmp, same folder, dump appended). Onsager (onsager.py, barycentric, fit 1-5 ns): ionicity (sigma_NE with YH D) and rho+ scored; conductivity (integer and scaled charge) and Onsager t+ reported.",
+  "3": "pass 3 -- finalists. Same NVT continued to 100 ns (templates/nvt/in_ext.lmp, same folder, dump appended). Onsager (onsager.py, barycentric, fit 1-5 ns): ionicity (sigma_NE with YH D) and rho+ scored; conductivity (integer and scaled charge), Onsager t+, Green-Kubo viscosity (templates/nvt/viscosity.lmp, 40 x 2 ns blocks) and ionicity with YH from the model GK eta reported.",
   "4": "replicate 100 ns runs of the final candidate(s): manual assessment, not part of the scripts."
  },
  "_weights_rule": "Window terms: w_lit set so the farthest window edge scores ~0.05-0.15 (lit is a gentle tie-breaker inside the window, never a second target); w_box ~0.25-0.45 of the window width (softest for total CN, whose sources disagree and which depends on the cutoff). Tol terms: tol = exp (+) sim noise per stage, so penalty 1 = 'off by one combined uncertainty'.",
@@ -343,6 +343,10 @@
   "v1.2 (2026-12-12): conductivity moved to report_only (integer + scaled charge); ionicity sigma_NE from YH-corrected D. Pass 3 scores ionicity and rho+.",
   "v1.3 (2026-12-12): stale notes fixed (status, pass_rule, acquisition note, D_li/D_pf6 bias notes); cutoff search 1.5-5 A as report BO; suggest.py predicts latent GP spread (white-noise term removed).",
   "v1.4 (2026-12-12): D_li pass-1 sim noise 0.11 -> 0.15 (tol 0.158), others kept (msd-window test: PF6 7%, EC 4%, DMC 3% <= config); Green-Kubo viscosity recorded in pass 2 and 3 (report only).",
-  "v1.5 (2026-12-12): viscosity recording switched to 2 ns blocks x 500 ps window with time-decomposition analysis (Maginn best practice)."
+  "v1.5 (2026-12-12): viscosity recording switched to 2 ns blocks x 500 ps window with time-decomposition analysis (Maginn best practice).",
+  "v1.6 (2026-12-12): viscosity recorded in pass 3 only (r1_p6 test: +20% cost, +-20% from 20 ns); pass 3 also reports ionicity with YH from the model GK eta. YH for scoring keeps expt eta.",
+  "v1.7 (2026-12-12): ion_pairing window lo 0.15 -> 0.19 (bottom of ju2025 MLIP band, as the note always said), w_box 0.1 -> 0.04 (0.15 = pass line, 0.10 fails).",
+  "v1.8 (2026-12-12): ion_pairing hi 0.5 -> 0.35 (MLIP band top = berhaut2019 Walden 0.34; pass line 0.39); q_scale hi 1.1 -> 1.0 (integer charge ceiling).",
+  "v1.9 (2026-12-12): r_li_o and r_li_f scored as the Gaussian centre of the first-shell distance distribution (as the neutron fits), not the g(r) peak; peaks reported."
  ]
 }

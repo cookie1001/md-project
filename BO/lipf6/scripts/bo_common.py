@@ -32,10 +32,11 @@ FINAL = ("ionicity", "rho_plus")
 STRUCTURE = ("density", "f_ec", "cn_solvent_total", "ion_pairing", "r_li_o", "r_li_f")  # promotion test
 TRANSFORM = {"D_li": "log", "D_pf6": "log", "D_ec": "log", "D_dmc": "log",
              "f_ec": "logit", "ion_pairing": "logit", "ionicity": "logit", "rho_plus": "logit"}
-REPORT_KEYS = ["cn_ec", "cn_dmc", "r_li_o_ec", "r_li_o_dmc", "cip", "agg", "r_li_p", "D_li_raw", "D_pf6_raw", "D_ec_raw", "D_dmc_raw",
+REPORT_KEYS = ["cn_ec", "cn_dmc", "r_li_o_ec", "r_li_o_dmc", "r_li_o_ec_peak", "r_li_o_dmc_peak", "r_li_f_peak", "cip", "agg", "r_li_p", "D_li_raw", "D_pf6_raw", "D_ec_raw", "D_dmc_raw",
                "yh_shift", "box_L_A", "t_plus_onsager", "t_plus_D", "sigma_NE_yh",
                "conductivity_full", "conductivity_scaled", "ionicity_rawD",
-               "eta_gk_mPas", "eta_gk_se", "eta_gk_tcut_ps", "eta_gk_nblocks", "eta_gk_flag"]
+               "eta_gk_mPas", "eta_gk_se", "eta_gk_tcut_ps", "eta_gk_nblocks", "eta_gk_flag",
+               "ionicity_yh_eta_model", "yh_shift_eta_model"]
 ALL_OBS = STAGE_OBS[1] + list(FINAL)
 
 

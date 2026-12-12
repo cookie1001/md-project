@@ -14,8 +14,8 @@ Both skip the first 1 ns (analysis.start_step). Observables (all RAW; theta is c
   cn_ec, cn_dmc -> f_ec, cn_solvent_total   floating first-trough cutoffs (solvation_analysis), contact atoms
   ion_pairing = 1 - SSIP            fraction of Li-frames with >= 1 anion in the first shell (also cip, agg reported)
   D_li, D_pf6, D_ec, D_dmc          MSD slope (fit 1 ns to 0.4 x run), Yeh-Hummer corrected with the box L, in 1e-10 m2/s; raw kept
-  r_li_o, r_li_f                    first g(r) peaks (contacts.py); r_li_o = f_EC x Li-O(EC) + (1-f_EC) x Li-O(DMC);
-                                    the two peaks and r_li_p are reported
+  r_li_o, r_li_f                    Gaussian centre of the first-shell n(r) (contacts.py gauss_A, as the neutron fits);
+                                    r_li_o = f_EC x Li-O(EC) + (1-f_EC) x Li-O(DMC); g(r) peaks, widths and r_li_p reported
 """
 import argparse, json, os, sys, socket, datetime, warnings
 import numpy as np
@@ -92,8 +92,10 @@ obs["ion_pairing"] = 1.0 - ssip / tot if tot > 0 else float("nan")
 # ---- contacts
 ct = contact_distances(u, li, {"O(EC)": ec_o, "O(DMC)": dmc_o, "F": an_f, "P": P_at},
                        cutoffs={"O(EC)": cut["EC"], "O(DMC)": cut["DMC"], "F": cut["ANION"], "P": 4.5})
-rep["r_li_o_ec"], rep["r_li_o_dmc"], obs["r_li_f"] = ct["O(EC)"]["peak_A"], ct["O(DMC)"]["peak_A"], ct["F"]["peak_A"]
+# scored: Gaussian centre of the first-shell distance distribution (what Kameda/Maeda's neutron fits report); g(r) peaks reported
+rep["r_li_o_ec"], rep["r_li_o_dmc"], obs["r_li_f"] = ct["O(EC)"]["gauss_A"], ct["O(DMC)"]["gauss_A"], ct["F"]["gauss_A"]
 obs["r_li_o"] = obs["f_ec"] * rep["r_li_o_ec"] + (1 - obs["f_ec"]) * rep["r_li_o_dmc"]   # mean over the shell's carbonyl O (as the lit blend)
+rep["r_li_o_ec_peak"], rep["r_li_o_dmc_peak"], rep["r_li_f_peak"] = ct["O(EC)"]["peak_A"], ct["O(DMC)"]["peak_A"], ct["F"]["peak_A"]
 rep["r_li_p"] = ct["P"]["peak_A"]; rep["contacts"] = ct
 
 # ---- self-diffusion (+ Yeh-Hummer)
@@ -105,7 +107,7 @@ for key, g in (("D_li", li), ("D_pf6", P_at), ("D_ec", ec_m), ("D_dmc", dmc_m)):
     d = float(fit_D(t, m, A["msd_fit_start_ns"], end_frac)); rep[key + "_raw"] = d * 1e10; obs[key] = (d + shift) * 1e10
 rep["msd_fit_ns"] = [A["msd_fit_start_ns"], round(end_frac * run_ns, 3)]
 
-# ---- Green-Kubo viscosity (pass 2 only; recorded, not scored)
+# ---- Green-Kubo viscosity: only if a visc_gk_stage2.txt exists (pass 2 no longer records it; pass 3 does, see analyse_onsager.py)
 if a.stage == 2 and os.path.exists("visc_gk_stage2.txt"):
     rep.update(eta_gk(["visc_gk_stage2.txt"], L_A ** 3, A["yeh_hummer"]["T_K"], plot="visc_gk_stage2.png"))
 

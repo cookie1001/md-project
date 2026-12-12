@@ -3,7 +3,8 @@
 analyse_onsager.py -- pass-3 analysis: runs analysis-scripts/onsager.py (unchanged, default barycentric frame) on the
 point's 100 ns NVT dump and writes result_stage3.json for ingest.py.
 Scored: ionicity = sigma / sigma_NE with sigma_NE from Yeh-Hummer-corrected self-D (sigma itself is box-size independent),
-and rho+. Reported: conductivity with integer and with scaled charges (no YH), Onsager t+, raw-D ionicity.
+and rho+. Reported: conductivity with integer and with scaled charges (no YH), Onsager t+, raw-D ionicity, Green-Kubo
+viscosity (pass-3 blocks) and ionicity with YH from the model's own GK eta instead of the experimental one.
 
     cd r2_p3/NVT && python ../../scripts/analyse_onsager.py --label r2_p3 > analysis_stage3.txt
 
@@ -43,8 +44,14 @@ rep = {"conductivity_full": f("sigma_full_charge_mS_cm"), "conductivity_scaled":
        "t_plus_onsager": f("t_plus_onsager"), "t_plus_D": f("t_plus_D_yh"),
        "D_li_onsager_raw": f("D_cation") * 1e10, "D_pf6_onsager_raw": f("D_anion") * 1e10,
        "frame": row.get("frame", "barycentric"), "fit_ns": row["fit_ns"], "analysed_ns": L}
-gkf = [f for f in ("visc_gk_stage2.txt", "visc_gk_stage3.txt") if os.path.exists(f)]
-if gkf: rep.update(eta_gk(gkf, f("V_nm3") * 1e3, P["analysis"]["yeh_hummer"]["T_K"], plot="visc_gk_stage3.png"))   # recorded, not scored; pass 2 + 3 blocks pooled
+gkf = [f for f in ("visc_gk_stage2.txt", "visc_gk_stage3.txt") if os.path.exists(f)]   # pass 3 only now; a pass-2 file (older runs) is pooled if present
+if gkf: rep.update(eta_gk(gkf, f("V_nm3") * 1e3, P["analysis"]["yeh_hummer"]["T_K"], plot="visc_gk_stage3.png"))   # recorded, not scored
+eta_m = rep.get("eta_gk_mPas", float("nan")) * 1e-3                    # model eta, Pa s
+if eta_m > 0:   # YH with the model's own eta: shift scales as 1/eta. sigma_NE ~ Dc + Da needs Nc qc^2 = Na qa^2 (1:1 salt, equal |q|).
+    sh_e, Dc, Da = f("yh_shift"), f("D_cation"), f("D_anion")
+    sh_m = sh_e * P["analysis"]["yeh_hummer"]["eta_Pas"] / eta_m
+    rep["yh_shift_eta_model"] = sh_m * 1e10
+    rep["ionicity_yh_eta_model"] = f("ionicity_yh") * (Dc + Da + 2 * sh_e) / (Dc + Da + 2 * sh_m)
 res = {"label": a.label, "stage": 3, "seed": None, "machine": socket.gethostname(),
        "when": datetime.datetime.now().isoformat(timespec="seconds"), "dump": os.path.abspath(a.dump),
        "params": json.load(open(a.params_json)), "observables": obs, "report": rep, "qc": {"warnings": [], "fallback": {}}}
@@ -55,4 +62,7 @@ if "eta_gk_nblocks" in rep:
     print(f"  GK viscosity (recorded): {rep.get('eta_gk_mPas', float('nan')):.2f} +- {rep.get('eta_gk_se', float('nan')):.2f} mPa s"
           f" ({rep['eta_gk_nblocks']} blocks, t_cut {rep.get('eta_gk_tcut_ps', float('nan')):.0f} ps; expt 4.88)"
           + (f"  ** {rep['eta_gk_flag']}" if rep.get("eta_gk_flag") else "") + "  -> visc_gk_stage3.png")
+if "ionicity_yh_eta_model" in rep:
+    print(f"  ionicity: YH with expt eta {obs['ionicity']:.3f} (scored) | YH with model eta {rep['ionicity_yh_eta_model']:.3f}"
+          f" (shift {rep['yh_shift_eta_model']:.3f} vs {rep['yh_shift']:.3f} e-10) | raw D {rep['ionicity_rawD']:.3f}")
 print(f"wrote {a.out}")

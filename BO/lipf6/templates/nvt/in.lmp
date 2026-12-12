@@ -43,9 +43,6 @@ dump_modify TRAJ element COC OCD OSC C4C HCC OCC C2C P FP Li   # matches data.lm
 restart 250000 restart.prod1.lmp restart.prod2.lmp
                                      # alternating restart files every 0.5 ns
 
-variable GK_FILE string visc_gk_stage2.txt
-include viscosity.lmp               # Green-Kubo viscosity, recorded only (pass 2: 10 blocks of 2 ns)
-
 run 10000000                        # 20 ns NVT production at 298.15 K (dt = 2 fs)
 
 write_data data.prod_end.lmp

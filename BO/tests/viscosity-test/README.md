@@ -13,3 +13,8 @@ Analyse when done (prints D, structure and eta +- SE; writes result_stage2.json 
 
 Check: visc_gk_stage2.png -- the running integral should flatten before the dotted cutoff and the fit should level off at
 the same value; expt 4.88 mPa s (uchida2021). Also compare the wall time with finals/r1_p6/NVT/log.lammps (cost of the recording).
+
+
+# Result:
+
+Too noisy to be included as a stage-2 objective. It wouldn't differentiate between candidates since all would likely have a reasonable viscosity. It does, however, support that our experimental use is reasonable. Stage-3 will include for a highly precise Yeh-Hummer estimate, and final candidates stage-4 will have a precise viscosity. This will be more important for LiOTF where a value of 5 was guessed in past.

@@ -26,11 +26,12 @@ python scripts/ingest.py rN_pK/NVT/result_stage3.json --round N
 ```
 Stage 4 (replicate 100 ns runs of the winner) is manual, outside these scripts.
 
-Viscosity (recorded, not scored): passes 2 and 3 accumulate the Green-Kubo pressure-tensor autocorrelation on the fly,
-one independent 500 ps correlation per 2 ns block (`templates/nvt/viscosity.lmp` -> `visc_gk_stage2.txt` / `visc_gk_stage3.txt`).
-`analyse_run.py --stage 2` (10 blocks) and `analyse_onsager.py` (50 blocks, pass 2 + 3) report eta +- SE by the Maginn
-time-decomposition method (`scripts/gk.py`) and save `visc_gk_stage*.png`: the running integral should flatten before the
-marked cutoff and the fit should level off at the same value (a flag is printed otherwise).
+Viscosity (recorded, not scored): pass 3 accumulates the Green-Kubo pressure-tensor autocorrelation on the fly,
+one independent 500 ps correlation per 2 ns block (`templates/nvt/viscosity.lmp` -> `visc_gk_stage3.txt`, 40 blocks).
+Off in pass 2 (+20% wall time for a +-20% eta). `analyse_onsager.py` reports eta +- SE by the Maginn
+time-decomposition method (`scripts/gk.py`) and saves `visc_gk_stage3.png`: the running integral should flatten before the
+marked cutoff and the fit should level off at the same value (a flag is printed otherwise). It also reports ionicity with
+YH from the model's own eta (`ionicity_yh_eta_model`) next to the scored one (YH with expt eta 4.88 mPa s).
 
 ## Stages
 | pass | run | measures | who gets it |

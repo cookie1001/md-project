@@ -35,7 +35,7 @@ dump_modify TRAJ element COC OCD OSC C4C HCC OCC C2C P FP Li append yes delay 10
 restart 250000 restart.prod1.lmp restart.prod2.lmp
 
 variable GK_FILE string visc_gk_stage3.txt
-include viscosity.lmp                          # Green-Kubo viscosity, recorded only (pass 3: 40 more 2 ns blocks; gk.py pools them with pass 2)
+include viscosity.lmp                          # Green-Kubo viscosity, recorded only (pass 3 only: 40 blocks of 2 ns)
 
 run 50000000 upto                              # continue to step 50,000,000 = 100 ns total
 

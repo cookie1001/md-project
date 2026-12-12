@@ -39,7 +39,7 @@ for p in a.stage2:
     if not os.path.exists(os.path.join(src, "data.nvt_start.lmp")): print(f"skip {p}: no data.nvt_start.lmp (pass 1 not finished)"); continue
     if os.path.exists(d): print(f"skip {p}: NVT folder exists"); continue
     os.makedirs(d)
-    for f in ("in.lmp", "viscosity.lmp"): shutil.copy(os.path.join(TPL, "nvt", f), d)
+    for f in ("in.lmp", "viscosity.lmp"): shutil.copy(os.path.join(TPL, "nvt", f), d)   # viscosity.lmp is used by pass 3 (in_ext.lmp) in this folder
     for f in ("data.nvt_start.lmp", "pair_diag.lmp", "params.inc", "params.inc.json"): shutil.copy(os.path.join(src, f), d)
     made.append(f"{p}/NVT"); print(f"made {p}/NVT (pass 2, 20 ns NVT)")
 if a.stage2 and made: print(f"\nlaunch (pass 2):  NP=4 bash scripts/launch.sh in.lmp " + " ".join(x for x in made if x.endswith("/NVT")))

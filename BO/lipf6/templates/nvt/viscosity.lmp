@@ -1,10 +1,10 @@
-# Green-Kubo shear viscosity, RECORDED ONLY (not a BO target). Included by in.lmp (pass 2) and in_ext.lmp (pass 3).
+# Green-Kubo shear viscosity, RECORDED ONLY (not a BO target). Included by in_ext.lmp (pass 3 only; off in pass 2 to save ~20% wall time).
 # Follows Maginn et al., LiveCoMS 1, 6324 (2019) / Zhang, Otani, Maginn, JCTC 11, 3537 (2015), "time decomposition":
 #   - pressure tensor sampled every 5 steps (10 fs; guide: 5-10 fs)
 #   - 5 shear components averaged: pxy, pxz, pyz, (pxx-pyy)/2, (pyy-pzz)/2
 #   - correlation up to 50000 samples = 500 ps (plateau expected at a few hundred ps for ~5 mPa s)
 #   - one INDEPENDENT correlation per 2 ns block ("ave one"; guide: block >= 10x plateau time):
-#     pass 2 (0-20 ns) -> 10 blocks, pass 3 (20-100 ns) -> 40 more blocks. Each block is appended to ${GK_FILE}.
+#     pass 3 (20-100 ns) -> 40 blocks. Each block is appended to ${GK_FILE}.
 # scripts/gk.py averages the blocks' running integrals, takes their spread as sigma(t), cuts off where sigma = 0.4 eta,
 # fits a double exponential (weights 1/t^b) and extrapolates; plot visc_gk_*.png.
 # Needs: variable TK and variable GK_FILE defined before the include.

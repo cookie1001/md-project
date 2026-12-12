@@ -1,0 +1,4 @@
+/home/michael/md-project/.venv/lib/python3.14/site-packages/MDAnalysis/coordinates/LAMMPS.py:749: UserWarning: Reader has no dt information, set to 1.0 ps
+  ts.data["time"] = step_num * ts.dt
+/home/michael/md-project/.venv/lib/python3.14/site-packages/MDAnalysis/core/universe.py:963: UserWarning: Reader has no dt information, set to 1.0 ps
+  dt=self.trajectory.ts.dt * step,
