@@ -250,7 +250,7 @@
     "init_hi": 2.1,
     "baseline": 2.0743226,
     "unit": "A",
-    "note": "Li-O contact wall at U = 1.65 (see reparam); tracks the simulated Li-O peak (offset +0.003, SD 0.028). 1.70-2.20 (12 Dec, agreed): every published Li+ set (~1.78-2.12 on this scale), simulated Li-O peaks 1.7-2.0 (ong2015), neutron 2.08 (kameda2016) and the earlier good-D models (~1.76) with margin. The Li-O window, not a hard edge, selects."
+    "note": "Li-O contact wall at U = 1.65 (see reparam); tracks the scored Li-O Gaussian centre at about +0.045 A (round 0, 8 points: +0.02 to +0.06; the earlier +0.003, SD 0.028 was vs the g(r) peak). Bounds unchanged (13 Dec): 1.70-2.20 maps to a Gaussian centre of ~1.75-2.25, covering the 1.88-2.10 window, every expt value (1.90-2.08) and the earlier good-D models with margin; a constant offset does not matter because the window selects. 1.70-2.20 (12 Dec, agreed): every published Li+ set (~1.78-2.12 on this scale), simulated Li-O peaks 1.7-2.0 (ong2015), neutron 2.08 (kameda2016) and the earlier good-D models (~1.76) with margin. The Li-O window, not a hard edge, selects."
    },
    "eps_li_log10": {
     "lo": -3.4,
