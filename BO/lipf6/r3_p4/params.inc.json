@@ -1,0 +1,70 @@
+{
+ "salt": "pf6",
+ "q_scale": 0.7779,
+ "r_lio": 1.9841,
+ "eps_li_log10": -3.0686,
+ "anion_sigma_scale": 0.9071,
+ "anion_eps_log10_scale": 0.1065,
+ "anion_solvent_sigma_mult": 1.0,
+ "anion_solvent_eps_mult": 1.0,
+ "li_anion_sigma_mult": 1.0,
+ "active_params": [
+  "anion_eps_log10_scale",
+  "anion_sigma_scale",
+  "eps_li_log10",
+  "q_scale",
+  "r_lio"
+ ],
+ "sigma_li": 2.426395893435102,
+ "eps_li": 0.0008538862102148432,
+ "U_kcal": 1.65,
+ "charges": {
+  "Li": 0.7779,
+  "P": 1.042386,
+  "FP": -0.303381
+ },
+ "per_atom": {
+  "P": {
+   "eps": 0.25558184191325756,
+   "sigma": 3.392554
+  },
+  "FP": {
+   "eps": 0.07794479432828616,
+   "sigma": 2.830152
+  },
+  "Li": {
+   "eps": 0.0008538862102148432,
+   "sigma": 2.426395893435102
+  }
+ },
+ "pairs": {
+  "Li-OCC": {
+   "eps": 0.013390896315972171,
+   "sigma": 2.6799499705345067
+  },
+  "Li-FP": {
+   "eps": 0.00815818515571666,
+   "sigma": 2.620509338009911
+  },
+  "Li-P": {
+   "eps": 0.014772874141176479,
+   "sigma": 2.8690902902935678
+  },
+  "Li-Li": {
+   "eps": 0.0008538862102148432,
+   "sigma": 2.426395893435102
+  },
+  "FP-FP": {
+   "eps": 0.07794479432828616,
+   "sigma": 2.830152
+  },
+  "FP-OCC": {
+   "eps": 0.12793907459779477,
+   "sigma": 2.89434792656308
+  }
+ },
+ "r_lif_wall": 1.867731230903366,
+ "n_cross_overrides": 0,
+ "net_charge": -1.2079226507921703e-13,
+ "data": "/home/michael/md-project/BO/lipf6/r3_p4/data.lmp"
+}

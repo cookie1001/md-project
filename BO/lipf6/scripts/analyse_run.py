@@ -13,7 +13,7 @@ Both skip the first 1 ns (analysis.start_step). Observables (all RAW; theta is c
   density (stage 1 only)            mean over analysed frames (+ first/second-half drift, QC)
   cn_ec, cn_dmc -> f_ec, cn_solvent_total   floating first-trough cutoffs (solvation_analysis), contact atoms
   ion_pairing = 1 - SSIP            fraction of Li-frames with >= 1 anion in the first shell (also cip, agg reported)
-  D_li, D_pf6, D_ec, D_dmc          MSD slope (fit 1 ns to 0.4 x run), Yeh-Hummer corrected with the box L, in 1e-10 m2/s; raw kept
+  D_li, D_pf6, D_ec, D_dmc          MSD slope (fit: stage 1 1 ns to 0.4 x run, stage 2 1-3 ns), Yeh-Hummer corrected with the box L, in 1e-10 m2/s; raw kept
   r_li_o, r_li_f                    Gaussian centre of the first-shell n(r) (contacts.py gauss_A, as the neutron fits);
                                     r_li_o = f_EC x Li-O(EC) + (1-f_EC) x Li-O(DMC); g(r) peaks, widths and r_li_p reported
 """
@@ -101,7 +101,7 @@ rep["r_li_p"] = ct["P"]["peak_A"]; rep["contacts"] = ct
 # ---- self-diffusion (+ Yeh-Hummer)
 yh = A["yeh_hummer"]; shift = KB * yh["T_K"] * yh["xi"] / (6 * np.pi * yh["eta_Pas"] * L_A * 1e-10)
 rep["yh_shift"] = shift * 1e10                     # all D stored in 1e-10 m2/s, the unit of the targets
-end_frac = A["msd_fit_end_frac"]
+end_frac = A["msd_fit_end_frac"] if a.stage == 1 else A["msd_fit_end_ns_stage2"] / run_ns   # stage 2: fixed 1-3 ns (see bo_config analysis note)
 for key, g in (("D_li", li), ("D_pf6", P_at), ("D_ec", ec_m), ("D_dmc", dmc_m)):
     t, m, _ = compute_msd(g, dt_ps)
     d = float(fit_D(t, m, A["msd_fit_start_ns"], end_frac)); rep[key + "_raw"] = d * 1e10; obs[key] = (d + shift) * 1e10

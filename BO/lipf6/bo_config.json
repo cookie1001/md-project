@@ -1,5 +1,5 @@
 {
- "_status": "v1.9 12 Dec 2026 -- final LiPF6 BO config, agreed with Michael (targets, stages, bounds, scoring; see changelog v1.4-1.9). Stopping and escalation are manual decisions.",
+ "_status": "v1.10 17 Dec 2026 -- final LiPF6 BO config, agreed with Michael (targets, stages, bounds, scoring; see changelog v1.4-1.10). Stopping and escalation are manual decisions.",
  "_note": "Final LiPF6 BO (non-polar, per-atom ions, solvent fixed). Every target: value, uncertainty split into exp + sim noise, source. Scoring = rev4 form (nonpolar-BO/scripts/bo_objective.py). 'tol' terms: t = ((x - value)/value/tol_rel)^2, tol_rel = sqrt(exp_unc_rel^2 + sim_noise_rel^2), with sim noise from the runs that score the term; per-stage values (dict pass1/pass2) only where the stage changes the number (the four D's), else a single value. 'window' terms: P(x) = ((x - lit)/w_lit)^2 + (max(0, lo - x, x - hi)/w_box)^2, i.e. a weak pull to the literature value plus a soft box. One GP per raw observable; theta computed from the GP predictions. System: 60 LiPF6 + 450 EC + 357 DMC = 1.0 M LiPF6 in EC:DMC 1:1 v/v, x_EC 0.558, 0.84 mol/kg, 298.15 K.",
  "_refs": {
   "mdref": "MD_reference.pdf (SI: Tables S1, S6, S12, S13, S14): 1.0 M LiPF6 in EC:DMC 1:1 v/v, 298 K. Same composition and concentration as our box.",
@@ -70,14 +70,14 @@
     "exp_unc_rel": 0.05,
     "sim_noise_rel": {
      "pass1": 0.15,
-     "pass2": 0.085
+     "pass2": 0.05
     },
     "tol_rel": {
      "pass1": 0.1581,
-     "pass2": 0.0986
+     "pass2": 0.0707
     },
     "src": "mdref Table S6 (7Li PGSE-NMR, 1.0 M); uchida2021 1.74 agrees",
-    "note": "exp_unc ~5% (PGSE). Sim noise pass1: 5 ns NPT, fit 1-1.6 ns, ~15% (msd-window test 12 Dec: pass-1 vs long-NVT RMS 16% over 7 models, incl. reference noise; was 11% from bootstrap); pass2: 20 ns NVT bootstrap 8-9%. No NPT->NVT bias correction: pass1 vs pass2 on 4 finals (12 Dec) gave D_li +13, +18, -9, +2 % (mean +6%, spread = pass-1 noise); x* 5 seeds earlier suggested -15%. Pass-2 values replace pass-1 values."
+    "note": "exp_unc ~5% (PGSE). Sim noise pass1: 5 ns NPT, fit 1-1.6 ns, ~15% (msd-window test 12 Dec: pass-1 vs long-NVT RMS 16% over 7 models, incl. reference noise; was 11% from bootstrap); pass2: 5% (17 Dec, measured: 20 ns segments of independent long NVT runs, fit 1-3 ns; was 8.5% from bootstrap with fit 1-7.6 ns). No NPT->NVT bias correction: pass1 vs pass2 on 4 finals (12 Dec) gave D_li +13, +18, -9, +2 % (mean +6%, spread = pass-1 noise); x* 5 seeds earlier suggested -15%. Pass-2 values replace pass-1 values."
    },
    "D_pf6": {
     "type": "tol",
@@ -86,14 +86,14 @@
     "exp_unc_rel": 0.05,
     "sim_noise_rel": {
      "pass1": 0.11,
-     "pass2": 0.085
+     "pass2": 0.05
     },
     "tol_rel": {
      "pass1": 0.1208,
-     "pass2": 0.0986
+     "pass2": 0.0707
     },
     "src": "mdref Table S6 (19F); uchida2021 2.66 agrees",
-    "note": "as D_li (pass1 vs pass2 on 4 finals: +1, -11, -2, +3 %)."
+    "note": "as D_li (pass1 vs pass2 on 4 finals: +1, -11, -2, +3 %). pass2 5% (17 Dec, measured as D_li; was 8.5%)."
    },
    "D_ec": {
     "type": "tol",
@@ -109,7 +109,7 @@
      "pass2": 0.0728
     },
     "src": "uchida2021 S IV interpolated (only source at our composition)",
-    "note": "exp_unc 5% PGSE + ~5% for uchida's 1.0 mol/kg vs our 1.0 M (more salt -> slower solvent). Sim noise pass1 ~4.5% (NPT bootstrap), pass2 2%."
+    "note": "exp_unc 5% PGSE + ~5% for uchida's 1.0 mol/kg vs our 1.0 M (more salt -> slower solvent). Sim noise pass1 ~4.5% (NPT bootstrap), pass2 2% (bootstrap; confirmed 17 Dec for fit 1-3 ns: ~2.2% measured)."
    },
    "D_dmc": {
     "type": "tol",
@@ -125,7 +125,7 @@
      "pass2": 0.0728
     },
     "src": "uchida2021 S IV interpolated",
-    "note": "as D_ec (pass1 NPT bootstrap ~5%)."
+    "note": "as D_ec (pass1 NPT bootstrap ~5%; pass2 2% confirmed 17 Dec: ~1.9% measured)."
    },
    "r_li_o": {
     "type": "window",
@@ -192,7 +192,7 @@
     }
    },
    {
-    "viscosity": "Green-Kubo shear viscosity, recorded only (not a target; Yeh-Hummer keeps the experimental eta). OPEN (12 Dec): decide whether eta becomes a pass-3 target (tol ~0.10-0.12) after the first 100 ns runs -- only if 40-block SE <= ~10%, fit vs raw eta(t_cut) agree within ~10%, and finalists differ by more than that; otherwise it stays a check (|eta/4.88 - 1| > ~25% -> compare ionicity_yh_eta_model before trusting YH D). templates/nvt/viscosity.lmp: pressure tensor every 10 fs, 5 shear components, correlation to 500 ps, one independent correlation per 2 ns block, pass 3 only (40 blocks; off in pass 2: +20% wall time for a +-20% eta). scripts/gk.py: time-decomposition method (Zhang, Otani & Maginn, JCTC 11, 3537 (2015); Maginn et al., LiveCoMS 1, 6324 (2019)): mean and SD of the block running integrals, cutoff where SD = 0.4 eta, double-exponential fit weighted 1/t^b, bootstrap SE; flags fit-vs-raw disagreement > 10% and a still-rising integral; plot visc_gk_stage3.png. vs uchida2021 4.88 mPa s. Also reports ionicity with YH from the model's own GK eta (ionicity_yh_eta_model) beside the scored expt-eta one. Test (12 Dec, finals r1_p6, 20 ns, 10 blocks): 4.35 +- 0.82 fit, 4.96 raw at t_cut 300 ps; cost +20% wall time (7:37 -> 9:11), trajectory bit-identical."
+    "viscosity": "Green-Kubo shear viscosity, recorded only (not a target; Yeh-Hummer keeps the experimental eta). DECIDED (16 Dec): held-out check on the 100 ns finalists, never a target: it largely repeats the D terms, still carries ~10% error at 80 ns (estimate), and an unfitted property is a stronger validation. Expt eta stays in YH: a 20% error in eta moves D_li by only ~3% and the other D by ~1.5-2%. If |eta/4.88 - 1| > ~25%, compare ionicity_yh_eta_model before trusting YH D, and report the miss as a finding. templates/nvt/viscosity.lmp: pressure tensor every 10 fs, 5 shear components, correlation to 500 ps, one independent correlation per 2 ns block, pass 3 only (40 blocks; off in pass 2: +20% wall time for a +-20% eta). scripts/gk.py: time-decomposition method (Zhang, Otani & Maginn, JCTC 11, 3537 (2015); Maginn et al., LiveCoMS 1, 6324 (2019)): mean and SD of the block running integrals, cutoff where SD = 0.4 eta, double-exponential fit weighted 1/t^b, bootstrap SE; flags fit-vs-raw disagreement > 10% and a still-rising integral; plot visc_gk_stage3.png. vs uchida2021 4.88 mPa s. Also reports ionicity with YH from the model's own GK eta (ionicity_yh_eta_model) beside the scored expt-eta one. Test (12 Dec, finals r1_p6, 20 ns, 10 blocks): 4.35 +- 0.82 fit, 4.96 raw at t_cut 300 ps; cost +20% wall time (7:37 -> 9:11), trajectory bit-identical."
    },
    "cn_ec, cn_dmc (vs morita1998, uchida2021)",
    "SSIP/CIP/AGG split",
@@ -324,15 +324,16 @@
    "stop_step_stage2": 10000000,
    "msd_fit_start_ns": 1.0,
    "msd_fit_end_frac": 0.4,
+   "msd_fit_end_ns_stage2": 3.0,
    "cutoff_max_A": 5.0,
    "rdf_nbins": 100,
    "max_density_drift_pct": 0.3,
-   "note": "analyse_run.py: skip first 1 ns (start_step), MSD fit 1 ns to 0.4 x analysed length (standing convention), first-trough cutoffs from solvation_analysis: 100 bins over 0-10 A, trough search 1.5-5 A, 3.0 A fallback flagged (same as the report BO, nonpolar-BO/README). Pass 2 is analysed only up to stop_step_stage2 even after pass 3 has extended the dump."
+   "note": "analyse_run.py: skip first 1 ns (start_step), MSD fit: pass 1 = 1 ns to 0.4 x analysed length (standing convention); pass 2 = fixed 1-3 ns (msd_fit_end_ns_stage2, 17 Dec; was 1-7.6 ns = 0.4 x run). WHY: long lags have few independent samples, so they add noise, not information. 25 independent 20 ns NVT segments (x*, 5 x 100 ns) gave D SD Li/PF6/EC/DMC 7.3/7.0/2.7/3.4% for 1-7.6 ns vs 4.6/4.4/2.1/1.9% for 1-3 ns, same means within ~1%. Checked on 12 other systems: holds for the non-polarisable LiPF6, LiFSI and LiOTf models; noise follows absolute lag, not a fraction of the run. NOT valid for slow systems whose MSD is not diffusive by 1 ns (polarisable LiFSI/LiOTf: exponent ~0.85, ion D 18-26% too high). Evidence: ../tests/msd-window-test/FINAL-stage2-window.txt. first-trough cutoffs from solvation_analysis: 100 bins over 0-10 A, trough search 1.5-5 A, 3.0 A fallback flagged (same as the report BO, nonpolar-BO/README). Pass 2 is analysed only up to stop_step_stage2 even after pass 3 has extended the dump."
   }
  },
  "_stages": {
   "1": "pass 1 -- every point. 60-box (60 LiPF6 + 450 EC + 357 DMC), 5 ns NPT, 2 fs, templates/npt. Analysed: last 4 ns (from step 500000). Scores structure, pairing, contacts, density and a first D (fit 1-1.6 ns).",
-  "2": "pass 2 -- promoted points. 20 ns NVT from the pass-1 rescaled box (templates/nvt/in.lmp) in <point>/NVT. Analysed from step 500000 (19 ns, D fit 1-7.6 ns). Replaces pass-1 values of every observable it measures.",
+  "2": "pass 2 -- promoted points. 20 ns NVT from the pass-1 rescaled box (templates/nvt/in.lmp) in <point>/NVT. Analysed from step 500000 (19 ns, D fit 1-3 ns). Replaces pass-1 values of every observable it measures.",
   "3": "pass 3 -- finalists. Same NVT continued to 100 ns (templates/nvt/in_ext.lmp, same folder, dump appended). Onsager (onsager.py, barycentric, fit 1-5 ns): ionicity (sigma_NE with YH D) and rho+ scored; conductivity (integer and scaled charge), Onsager t+, Green-Kubo viscosity (templates/nvt/viscosity.lmp, 40 x 2 ns blocks) and ionicity with YH from the model GK eta reported.",
   "4": "replicate 100 ns runs of the final candidate(s): manual assessment, not part of the scripts."
  },
@@ -347,6 +348,7 @@
   "v1.6 (2026-12-12): viscosity recorded in pass 3 only (r1_p6 test: +20% cost, +-20% from 20 ns); pass 3 also reports ionicity with YH from the model GK eta. YH for scoring keeps expt eta.",
   "v1.7 (2026-12-12): ion_pairing window lo 0.15 -> 0.19 (bottom of ju2025 MLIP band, as the note always said), w_box 0.1 -> 0.04 (0.15 = pass line, 0.10 fails).",
   "v1.8 (2026-12-12): ion_pairing hi 0.5 -> 0.35 (MLIP band top = berhaut2019 Walden 0.34; pass line 0.39); q_scale hi 1.1 -> 1.0 (integer charge ceiling).",
-  "v1.9 (2026-12-12): r_li_o and r_li_f scored as the Gaussian centre of the first-shell distance distribution (as the neutron fits), not the g(r) peak; peaks reported."
+  "v1.9 (2026-12-12): r_li_o and r_li_f scored as the Gaussian centre of the first-shell distance distribution (as the neutron fits), not the g(r) peak; peaks reported.",
+  "v1.10 (2026-12-17): pass-2 MSD fit 1-3 ns (was 1-7.6 ns) and pass-2 D_li/D_pf6 noise 8.5% -> 5% (tol 0.0986 -> 0.0707); D_ec/D_dmc 2% confirmed. Reason and evidence in pf6.analysis.note and tests/msd-window-test/FINAL-stage2-window.txt. Viscosity: held-out check, not a target (16 Dec)."
  ]
 }

@@ -1,0 +1,102 @@
+STAGE-2 (20 ns NVT) MSD FIT WINDOW: why 1-3 ns instead of 1-7.6 ns (0.4 x run)          17 Dec 2026
+Decision: pass-2 D fitted over 1-3 ns. Pass 1 (1-1.6 ns) and the 100 ns runs keep the 1 ns - 0.4 x run convention.
+
+Method: long NVT trajectories cut into independent runs of 5, 10, 20 and 50 ns, first 1 ns of each dropped (as in
+analyse_run.py), D fitted from 1 ns to each end lag below. The spread (SD) of D between segments IS the noise of one run.
+Systems: x* (5 x 100 ns), 4 other LiPF6 runs, LiFSI and LiOTf (q 0.7), LiOTf 120-ion box, 20-ion boxes, 3 polarisable.
+
+Findings
+ 1. SD mostly rises with the end lag, at every run length: long lags average few independent samples.
+ 2. The good window is a fixed time, not a fraction of the run: it starts once MSD is diffusive (~1 ns here) and ends
+    soon after, well short of the run length. A longer run then lowers the noise at the same window.
+ 3. No consistent bias for non-polarisable models: D(1-3) vs D(3-10 ns) within about +-5% for nearly all, both signs
+    (largest: LiOTf q 0.7 anion +9%). 1 ns is slightly sub-diffusive (exponent ~0.95-1.0), common to all models.
+ 4. LIMIT: fails for polarisable LiFSI/LiOTf (exponent ~0.85 at 1-3 ns): ion D 18-26% too high. Slow systems must start
+    later; check the exponent first.
+ 5. The "other" groups have only 4 degrees of freedom at 20 ns (SD uncertain by ~35%), so single exceptions there
+    (LiPF6 anion 8.6 vs 7.0) are not significant; x* (24) and the 20-ion boxes (18) carry the evidence.
+
+Scored D (Yeh-Hummer included), x*, 25 segments of 20 ns, SD %:   Li   PF6  EC   DMC
+   fit 1-7.6 ns (old)                                            7.3  7.0  2.7  3.4
+   fit 1-3 ns (new)                                              4.6  4.4  2.1  1.9
+   bo_config pass-2 noise                                        5    5    2    2
+
+Tables below: raw D (no Yeh-Hummer), so SDs are slightly larger. "end lag:SD".
+------------------------------------------------------------------------------------------------------------------------
+mean raw D (fit 1-3 on whole run)
+x*(5)      D_li  1.25 D_an  1.79 D_ec  2.60 D_dmc  3.37
+pf6_final  D_li  1.25 D_an  1.84 D_ec  2.61 D_dmc  3.36
+pf6_q078   D_li  1.43 D_an  2.30 D_ec  2.85 D_dmc  3.61
+pf6_r2p8   D_li  1.23 D_an  1.67 D_ec  2.56 D_dmc  3.36
+pf6_q07    D_li  2.12 D_an  3.02 D_ec  3.63 D_dmc  4.24
+fsi_q07    D_li  1.98 D_an  2.32 D_ec  3.37 D_dmc  3.84
+otf_q07    D_li  2.16 D_an  2.40 D_ec  3.71 D_dmc  4.26
+otf_120    D_li  2.05 D_an  2.34 D_ec  3.79 D_dmc  4.34
+pol_pf6    D_li  0.40 D_an  0.59 D_ec  1.40 D_dmc  1.90
+pol_fsi    D_li  0.29 D_an  0.31 D_ec  1.95 D_dmc  2.45
+pol_otf    D_li  0.58 D_an  0.58 D_ec  2.82 D_dmc  3.44
+pf6_xs20   D_li  1.07 D_an  1.67 D_ec  2.47 D_dmc  3.18
+otf_20(3)  D_li  1.91 D_an  2.23 D_ec  3.50 D_dmc  4.12
+
+alpha over lags .3-.7 / .7-1.5 / 1-3 / 3-8 ns
+x*(5)      li 0.91/0.94/0.96/0.98  an 0.93/0.96/0.97/0.98  ec 0.91/0.95/0.97/0.99  dmc 0.87/0.93/0.96/0.98
+pf6_final  li 0.91/0.95/0.95/1.00  an 0.93/0.98/0.97/1.01  ec 0.91/0.95/0.97/0.97  dmc 0.87/0.93/0.96/0.98
+pf6_q078   li 0.90/0.94/0.97/1.02  an 0.94/0.98/0.98/1.02  ec 0.91/0.94/0.97/0.98  dmc 0.88/0.94/0.96/0.98
+pf6_r2p8   li 0.89/0.95/0.97/1.02  an 0.92/0.95/0.96/0.97  ec 0.91/0.95/0.98/0.99  dmc 0.87/0.94/0.96/1.00
+pf6_q07    li 0.93/0.96/0.96/0.98  an 0.96/0.98/0.99/0.98  ec 0.93/0.97/0.98/1.01  dmc 0.90/0.94/0.97/0.99
+fsi_q07    li 0.94/0.97/0.97/0.97  an 0.93/0.95/0.97/0.98  ec 0.93/0.97/0.98/0.98  dmc 0.89/0.94/0.96/0.99
+otf_q07    li 0.95/0.99/1.01/0.99  an 0.93/0.98/1.00/0.95  ec 0.93/0.98/0.98/1.00  dmc 0.90/0.95/0.96/0.98
+otf_120    li 0.94/0.95/0.97/0.99  an 0.95/0.96/0.98/1.01  ec 0.94/0.97/0.98/0.99  dmc 0.90/0.95/0.97/0.99
+pol_pf6    li 0.84/0.89/0.93/0.95  an 0.84/0.86/0.91/0.92  ec 0.86/0.91/0.93/0.93  dmc 0.81/0.88/0.92/0.96
+pol_fsi    li 0.80/0.84/0.86/0.86  an 0.78/0.81/0.83/0.84  ec 0.89/0.92/0.94/0.99  dmc 0.84/0.90/0.92/0.97
+pol_otf    li 0.89/0.91/0.91/0.85  an 0.88/0.88/0.87/0.82  ec 0.92/0.96/0.97/0.97  dmc 0.88/0.93/0.95/0.99
+pf6_xs20   li 0.89/0.92/0.93/0.97  an 0.93/0.95/0.96/0.96  ec 0.91/0.95/0.97/0.99  dmc 0.87/0.93/0.95/0.97
+otf_20(3)  li 0.94/0.98/0.99/1.02  an 0.95/0.98/0.99/1.01  ec 0.94/0.97/0.98/0.98  dmc 0.90/0.95/0.97/1.00
+
+D(1-3)/D(3-10)-1 on whole run, %
+x*(5)      D_li  -0.5 D_an  +1.4 D_ec  +0.0 D_dmc  +0.6
+pf6_final  D_li  -2.9 D_an  -2.8 D_ec  +2.8 D_dmc  +0.7
+pf6_q078   D_li  -3.4 D_an  -5.2 D_ec  +0.4 D_dmc  +0.5
+pf6_r2p8   D_li  -5.1 D_an  +2.0 D_ec  -0.5 D_dmc  -1.6
+pf6_q07    D_li  +0.8 D_an  +2.8 D_ec  -2.9 D_dmc  -0.5
+fsi_q07    D_li  +4.5 D_an  +0.8 D_ec  +1.6 D_dmc  +0.2
+otf_q07    D_li  +2.9 D_an  +9.1 D_ec  -1.1 D_dmc  +1.8
+otf_120    D_li  +1.2 D_an  -2.4 D_ec  +0.4 D_dmc  -0.1
+pol_pf6    D_li  +1.5 D_an  +8.4 D_ec  +7.6 D_dmc  +0.2
+pol_fsi    D_li +18.0 D_an +22.3 D_ec  -2.6 D_dmc  -0.4
+pol_otf    D_li +20.0 D_an +26.1 D_ec  +3.8 D_dmc  -1.9
+pf6_xs20   D_li  +0.8 D_an  +3.6 D_ec  -1.6 D_dmc  +3.4
+otf_20(3)  D_li  -3.2 D_an  -1.2 D_ec  +2.1 D_dmc  -1.6
+mean over systems excl. x*: {'D_li': '+2.9 +- 2.3', 'D_an': '+5.3 +- 2.8', 'D_ec': '+0.8 +- 0.9', 'D_dmc': '+0.1 +- 0.4'}
+
+SD of raw D, %, 4 ns analysed
+x*                   dof  99 | li 1.6:12.9 | an 1.6:11.2 | ec 1.6:5.3 | dmc 1.6:4.8
+other LiPF6 60-box   dof  36 | li 1.6:7.7 | an 1.6:13.1 | ec 1.6:5.0 | dmc 1.6:4.1
+LiFSI+LiOTf 60/120   dof  29 | li 1.6:10.5 | an 1.6:13.4 | ec 1.6:4.6 | dmc 1.6:4.2
+20-box               dof  78 | li 1.6:17.2 | an 1.6:21.9 | ec 1.6:6.6 | dmc 1.6:8.6
+polarisable          dof  22 | li 1.6:24.2 | an 1.6:25.8 | ec 1.6:9.4 | dmc 1.6:5.7
+ALL but x*           dof 165 | li 1.6:15.8 | an 1.6:19.6 | ec 1.6:6.5 | dmc 1.6:6.8
+
+SD of raw D, %, 9 ns analysed
+x*                   dof  49 | li 1.6:7.0 2:7.7 3:8.1 3.6:8.1 | an 1.6:6.2 2:6.8 3:7.9 3.6:8.4 | ec 1.6:2.9 2:3.0 3:3.6 3.6:3.9 | dmc 1.6:2.7 2:3.0 3:3.5 3.6:3.7
+other LiPF6 60-box   dof  16 | li 1.6:6.2 2:6.7 3:7.1 3.6:7.7 | an 1.6:7.7 2:7.9 3:8.8 3.6:9.9 | ec 1.6:2.5 2:2.8 3:3.5 3.6:3.9 | dmc 1.6:2.7 2:2.9 3:3.5 3.6:3.9
+LiFSI+LiOTf 60/120   dof  13 | li 1.6:6.5 2:7.1 3:8.7 3.6:9.5 | an 1.6:7.3 2:7.5 3:7.2 3.6:7.5 | ec 1.6:2.2 2:2.4 3:2.6 3.6:3.0 | dmc 1.6:2.5 2:2.6 3:2.7 3.6:2.8
+20-box               dof  38 | li 1.6:10.9 2:12.2 3:13.5 3.6:14.2 | an 1.6:11.4 2:12.3 3:14.6 3.6:16.0 | ec 1.6:3.9 2:4.5 3:5.7 3.6:6.1 | dmc 1.6:5.0 2:5.3 3:6.2 3.6:6.6
+polarisable          dof   9 | li 1.6:12.7 2:13.5 3:14.8 3.6:15.5 | an 1.6:16.2 2:16.6 3:18.4 3.6:19.8 | ec 1.6:8.5 2:8.6 3:9.2 3.6:9.5 | dmc 1.6:5.6 2:5.9 3:6.6 3.6:6.9
+ALL but x*           dof  76 | li 1.6:9.7 2:10.7 3:11.9 3.6:12.5 | an 1.6:10.9 2:11.5 3:13.1 3.6:14.3 | ec 1.6:4.3 2:4.6 3:5.5 3.6:5.8 | dmc 1.6:4.4 2:4.6 3:5.3 3.6:5.6
+
+SD of raw D, %, 19 ns analysed
+x*                   dof  24 | li 1.6:4.1 2:4.6 3:5.6 4:6.7 5:7.5 7.6:9.0 | an 1.6:5.1 2:4.9 3:5.0 4:5.5 5:6.3 7.6:8.0 | ec 1.6:1.8 2:1.9 3:2.3 4:2.5 5:2.6 7.6:2.9 | dmc 1.6:1.6 2:1.7 3:2.0 4:2.4 5:2.8 7.6:3.7
+other LiPF6 60-box   dof   4 | li 1.6:4.5 2:4.6 3:5.1 4:5.4 5:5.9 7.6:8.7 | an 1.6:8.1 2:8.5 3:8.6 4:8.8 5:8.5 7.6:7.0 | ec 1.6:1.6 2:1.8 3:2.4 4:2.7 5:2.9 7.6:3.4 | dmc 1.6:2.0 2:2.4 3:2.3 4:2.2 5:2.3 7.6:2.1
+LiFSI+LiOTf 60/120   dof   4 | li 1.6:4.8 2:5.5 3:7.3 4:8.5 5:9.3 7.6:10.0 | an 1.6:5.1 2:4.9 3:3.5 4:3.8 5:4.1 7.6:5.8 | ec 1.6:2.3 2:2.4 3:2.7 4:3.1 5:3.4 7.6:4.3 | dmc 1.6:2.0 2:2.1 3:1.8 4:1.7 5:1.6 7.6:1.3
+20-box               dof  18 | li 1.6:5.6 2:5.9 3:6.9 4:7.7 5:9.2 7.6:12.0 | an 1.6:7.4 2:7.8 3:7.4 4:7.3 5:7.8 7.6:10.1 | ec 1.6:2.1 2:2.3 3:3.0 4:3.5 5:4.3 7.6:6.4 | dmc 1.6:3.0 2:3.2 3:3.8 4:4.4 5:5.2 7.6:7.2
+polarisable          dof   2 | li 1.6:12.5 2:13.8 3:16.4 4:19.3 5:22.3 7.6:28.8 | an 1.6:15.8 2:17.6 3:21.3 4:26.0 5:30.1 7.6:39.4 | ec 1.6:7.2 2:8.0 3:9.1 4:9.6 5:9.6 7.6:9.9 | dmc 1.6:2.6 2:2.6 3:2.8 4:3.3 5:3.9 7.6:5.3
+ALL but x*           dof  28 | li 1.6:6.1 2:6.6 3:7.8 4:8.9 5:10.3 7.6:13.3 | an 1.6:8.2 2:8.7 3:8.9 4:9.8 5:10.8 7.6:13.7 | ec 1.6:2.8 2:3.1 3:3.7 4:4.1 5:4.6 7.6:6.2 | dmc 1.6:2.7 2:2.9 3:3.3 4:3.8 5:4.4 7.6:6.0
+
+SD of raw D, %, 49 ns analysed
+x*                   dof   9 | li 3:2.3 5:3.3 10:3.7 19.6:3.5 | an 3:3.7 5:3.9 10:4.4 19.6:3.6 | ec 3:1.2 5:1.2 10:1.3 19.6:1.5 | dmc 3:1.6 5:1.8 10:2.0 19.6:2.6
+other LiPF6 60-box   dof   0 | li 3:nan 5:nan 10:nan 19.6:nan | an 3:nan 5:nan 10:nan 19.6:nan | ec 3:nan 5:nan 10:nan 19.6:nan | dmc 3:nan 5:nan 10:nan 19.6:nan
+LiFSI+LiOTf 60/120   dof   0 | li 3:nan 5:nan 10:nan 19.6:nan | an 3:nan 5:nan 10:nan 19.6:nan | ec 3:nan 5:nan 10:nan 19.6:nan | dmc 3:nan 5:nan 10:nan 19.6:nan
+20-box               dof   6 | li 3:4.3 5:5.3 10:7.9 19.6:11.4 | an 3:5.4 5:6.8 10:9.1 19.6:13.8 | ec 3:1.7 5:2.4 10:3.0 19.6:1.8 | dmc 3:2.2 5:2.4 10:3.1 19.6:3.0
+polarisable          dof   0 | li 3:nan 5:nan 10:nan 19.6:nan | an 3:nan 5:nan 10:nan 19.6:nan | ec 3:nan 5:nan 10:nan 19.6:nan | dmc 3:nan 5:nan 10:nan 19.6:nan
+ALL but x*           dof   6 | li 3:4.3 5:5.3 10:7.9 19.6:11.4 | an 3:5.4 5:6.8 10:9.1 19.6:13.8 | ec 3:1.7 5:2.4 10:3.0 19.6:1.8 | dmc 3:2.2 5:2.4 10:3.1 19.6:3.0

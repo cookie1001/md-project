@@ -1,0 +1,366 @@
+{
+ "round": 3,
+ "seed": 0,
+ "n": 8,
+ "evals_sha": "4e26000f3a16",
+ "n_points": 32,
+ "params": [
+  "q_scale",
+  "r_lio",
+  "eps_li_log10",
+  "anion_sigma_scale",
+  "anion_eps_log10_scale"
+ ],
+ "gp_length_scales": {
+  "density": {
+   "q_scale": 1.864,
+   "r_lio": 4.7,
+   "eps_li_log10": 5.562,
+   "anion_sigma_scale": 2.908,
+   "anion_eps_log10_scale": 3.503
+  },
+  "f_ec": {
+   "q_scale": 1.6,
+   "r_lio": 0.785,
+   "eps_li_log10": 20.0,
+   "anion_sigma_scale": 3.441,
+   "anion_eps_log10_scale": 20.0
+  },
+  "cn_solvent_total": {
+   "q_scale": 0.513,
+   "r_lio": 0.567,
+   "eps_li_log10": 2.035,
+   "anion_sigma_scale": 0.941,
+   "anion_eps_log10_scale": 20.0
+  },
+  "ion_pairing": {
+   "q_scale": 0.822,
+   "r_lio": 1.469,
+   "eps_li_log10": 10.896,
+   "anion_sigma_scale": 1.549,
+   "anion_eps_log10_scale": 3.983
+  },
+  "D_li": {
+   "q_scale": 0.396,
+   "r_lio": 0.276,
+   "eps_li_log10": 20.0,
+   "anion_sigma_scale": 20.0,
+   "anion_eps_log10_scale": 2.883
+  },
+  "D_pf6": {
+   "q_scale": 0.559,
+   "r_lio": 0.194,
+   "eps_li_log10": 2.597,
+   "anion_sigma_scale": 20.0,
+   "anion_eps_log10_scale": 20.0
+  },
+  "D_ec": {
+   "q_scale": 0.617,
+   "r_lio": 0.528,
+   "eps_li_log10": 3.85,
+   "anion_sigma_scale": 20.0,
+   "anion_eps_log10_scale": 1.062
+  },
+  "D_dmc": {
+   "q_scale": 0.554,
+   "r_lio": 0.495,
+   "eps_li_log10": 20.0,
+   "anion_sigma_scale": 20.0,
+   "anion_eps_log10_scale": 0.918
+  },
+  "r_li_o": {
+   "q_scale": 3.161,
+   "r_lio": 0.823,
+   "eps_li_log10": 2.889,
+   "anion_sigma_scale": 20.0,
+   "anion_eps_log10_scale": 20.0
+  },
+  "r_li_f": {
+   "q_scale": 2.693,
+   "r_lio": 1.363,
+   "eps_li_log10": 4.39,
+   "anion_sigma_scale": 1.854,
+   "anion_eps_log10_scale": 2.847
+  }
+ },
+ "final_stage_in_acquisition": false,
+ "incumbent": "r1_p5",
+ "mode": "composite GP-EI (kriging believer)",
+ "points": [
+  [
+   0.7342,
+   2.0449,
+   -3.2017,
+   0.8874,
+   0.1249
+  ],
+  [
+   0.7416,
+   2.0504,
+   -2.9499,
+   0.897,
+   0.1296
+  ],
+  [
+   0.7515,
+   2.0577,
+   -3.1272,
+   0.906,
+   0.0745
+  ],
+  [
+   0.7779,
+   1.9841,
+   -3.0686,
+   0.9071,
+   0.1065
+  ],
+  [
+   0.816,
+   1.9428,
+   -2.7947,
+   0.9325,
+   -0.0238
+  ],
+  [
+   0.748,
+   2.0108,
+   -3.4,
+   0.8883,
+   0.1101
+  ],
+  [
+   0.8158,
+   1.9487,
+   -2.5471,
+   0.9371,
+   -0.127
+  ],
+  [
+   0.7728,
+   1.9951,
+   -3.4,
+   0.9053,
+   0.1525
+  ]
+ ],
+ "predictions": [
+  {
+   "theta_median": 10.04965169812816,
+   "p_pass": 0.015625,
+   "ei": 0.14098650717441497,
+   "worst": "D_li 3.55"
+  },
+  {
+   "theta_median": 8.325482181749335,
+   "p_pass": 0.0,
+   "ei": 0.16524586948882836,
+   "worst": "D_li 1.78"
+  },
+  {
+   "theta_median": 8.463868259506874,
+   "p_pass": 0.0,
+   "ei": 0.1481936135331097,
+   "worst": "D_dmc 2.16"
+  },
+  {
+   "theta_median": 9.274487941478021,
+   "p_pass": 0.001953125,
+   "ei": 0.13556814968001674,
+   "worst": "D_li 3.54"
+  },
+  {
+   "theta_median": 9.408115127375819,
+   "p_pass": 0.0,
+   "ei": 0.11763445886249863,
+   "worst": "D_li 3.57"
+  },
+  {
+   "theta_median": 9.165941503714064,
+   "p_pass": 0.0,
+   "ei": 0.11158175518447568,
+   "worst": "D_li 4.64"
+  },
+  {
+   "theta_median": 8.921011496373264,
+   "p_pass": 0.0,
+   "ei": 0.1065636851389744,
+   "worst": "density 3.30"
+  },
+  {
+   "theta_median": 8.908831125675261,
+   "p_pass": 0.0,
+   "ei": 0.1064782963151572,
+   "worst": "D_li 2.26"
+  }
+ ],
+ "promote_to_stage2": [],
+ "stage3_shortlist": [
+  "r1_p8",
+  "r1_p1",
+  "r1_p4",
+  "r1_p7"
+ ],
+ "observed": {
+  "r0_p1": {
+   "theta": 29.311,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p2": {
+   "theta": 51.152,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p3": {
+   "theta": 5.053,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p4": {
+   "theta": 39.132,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p5": {
+   "theta": 20.095,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p6": {
+   "theta": 8.729,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p7": {
+   "theta": 33.615,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p8": {
+   "theta": 39.394,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p9": {
+   "theta": 56.363,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p10": {
+   "theta": 56.603,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p11": {
+   "theta": 21.987,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p12": {
+   "theta": 14.406,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p13": {
+   "theta": 27.002,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p14": {
+   "theta": 27.065,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p15": {
+   "theta": 160.981,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r0_p16": {
+   "theta": 45.486,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r1_p1": {
+   "theta": 15.673,
+   "pass": false,
+   "max_stage": 2
+  },
+  "r1_p2": {
+   "theta": 3.828,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r1_p3": {
+   "theta": 6.845,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r1_p4": {
+   "theta": 18.886,
+   "pass": false,
+   "max_stage": 2
+  },
+  "r1_p5": {
+   "theta": 8.876,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r1_p6": {
+   "theta": 6.764,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r1_p7": {
+   "theta": 44.796,
+   "pass": false,
+   "max_stage": 2
+  },
+  "r1_p8": {
+   "theta": 9.373,
+   "pass": false,
+   "max_stage": 2
+  },
+  "r2_p1": {
+   "theta": 5.24,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r2_p2": {
+   "theta": 7.77,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r2_p3": {
+   "theta": 12.832,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r2_p4": {
+   "theta": 4.239,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r2_p5": {
+   "theta": 5.573,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r2_p6": {
+   "theta": 6.528,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r2_p7": {
+   "theta": 10.658,
+   "pass": false,
+   "max_stage": 1
+  },
+  "r2_p8": {
+   "theta": 8.502,
+   "pass": false,
+   "max_stage": 1
+  }
+ }
+}
